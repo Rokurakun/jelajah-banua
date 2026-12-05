@@ -7,7 +7,7 @@ destinasi terdekat.
 
 
 
-🌐 **Demo (Vercel):** https://ISI-LINK-VERCEL-DI-SINI.vercel.app
+🌐 **Demo (Vercel):** https://jelajah-banua.vercel.app/
 
 **Mata kuliah:** Geoinformatika · **Kelompok:** 11
 
