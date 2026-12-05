@@ -1135,9 +1135,9 @@ window.addEventListener('load', function () {
         if (kind === 'wisata') {
             const namaTempat = String(f.get('nama_tempat') || '').trim();
             const kandidatFoto = [
-                'foto/' + encodeURIComponent(namaTempat) + '.jpg',
-                'foto/' + encodeURIComponent(namaTempat) + '.webp',
-                'foto/' + encodeURIComponent(namaTempat) + '.png'
+                'images/' + encodeURIComponent(namaTempat) + '.jpg',
+                'images/' + encodeURIComponent(namaTempat) + '.webp',
+                'images/' + encodeURIComponent(namaTempat) + '.png'
             ];
 
             html += '<h2 class="banua-card-title">' + esc(namaTempat) + '</h2>';
