@@ -49,7 +49,7 @@ jelajah-banua/
     ├── styles/                        # Style \& legenda layer
     ├── resources/                     # Library (OpenLayers, dll) \& script.js / style.css
     ├── images/                        # Foto destinasi
-    ├── webfonts
+    ├── webfonts/
     ├── data/rute.json                 # Hasil perhitungan rute
     └── scripts/buat\_rute.py           # Script pengolahan data (hitung rute)
 ```
