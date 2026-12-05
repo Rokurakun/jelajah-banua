@@ -1,0 +1,22 @@
+# Secrets (jangan pernah di-commit)
+.env
+*.key
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# QGIS
+*.qgz~
+*.qgs~
+*_attachments.zip
+*.gpkg-shm
+*.gpkg-wal

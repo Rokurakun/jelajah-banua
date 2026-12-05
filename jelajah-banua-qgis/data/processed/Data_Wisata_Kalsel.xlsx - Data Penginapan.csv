@@ -1,0 +1,57 @@
+id_penginapan,nama_penginapan,alamat,kategori,bintang_hotel,latitude,longitude,rating
+1,Berkat Surya Dewa Guest House,"Jl. Kapten Piere Tendean No.51, Gadang, Kec. Banjarmasin Tengah, Kota Banjarmasin, Kalimantan Selatan 70231",Guesthouse,-,-3.319503243,114.5937807,4.9
+2,Summer Bed 'n Breakfast Hotel,"Jl. Veteran No.3, Gadang, Kec. Banjarmasin Tengah, Kota Banjarmasin, Kalimantan Selatan 70231",Hotel,3,-3.320421394,114.5942843,4.6
+3,Galaxy Hotel Banjarmasin,"Jalan A. Yani KM 2,5 No.138, Sungai Baru, Kec. Banjarmasin Tengah, Kota Banjarmasin, Kalimantan Selatan 70233",Hotel,4,-3.324423494,114.6014396,4.7
+4,Favehotel Ahmad Yani Banjarmasin,"Jl. Ahmad Yani Blok 2 No.35, Sungai Baru, Kec. Banjarmasin Tengah, Kota Banjarmasin, Kalimantan Selatan 70233",Hotel,3,-3.323255551,114.6003901,4.8
+5,Harper Hotel Banjarmasin,"Jl. S. Parman No.175, Belitung Utara, Kec. Banjarmasin Bar., Kota Banjarmasin, Kalimantan Selatan 70123",Hotel,4,-3.308226309,114.5884214,5
+6,Hotel Palm,"Jl. S. Parman No.189, Belitung Utara, Kec. Banjarmasin Bar., Kota Banjarmasin, Kalimantan Selatan 70123",Hotel,3,-3.307514106,114.5883218,4.1
+7,Aria Barito Hotel,"Jl. M.T. Haryono No.16, Kertak Baru Ulu, Kec. Banjarmasin Tengah, Kota Banjarmasin, Kalimantan Selatan 70111",Hotel,4,-3.321822093,114.5892527,4.3
+8,NASA Hotel,"Jl. H.Djok Mentaya No.8, Kertak Baru Ilir, Kec. Banjarmasin Tengah, Kota Banjarmasin, Kalimantan Selatan 70112",Hotel,3,-3.3240644,114.5874341,4.3
+9,Hotel Permata,"Jalan Ahmad Yani.KM. 1, RT No.186/RW.RT. 1, Sungai Bilu, Kec. Banjarmasin Tim., Kota Banjarmasin, Kalimantan Selatan 70122",Hotel,2,-3.321097901,114.595978,4
+10,Jelita Hotel,"Jl. A. Yani No.44 KM 2,5 No, RW.46, Sungai Baru, Kec. Banjarmasin Tengah, Kota Banjarmasin, Kalimantan Selatan 70233",Hotel,3,-3.323698947,114.6014389,4.1
+11,Holiday Inn Express & Suites Banjarmasin,"Jl. Ahmad Yani No.KM 11 8, Banua Hanyar, Gambut, Banjar Regency, South Kalimantan 70652",Hotel,3,-3.389724985,114.6553514,4.7
+12,Grand Tan Banjarmasin Hotel & Convention Center,"Jl. A Yani No.Km. 11.8, Ps. Kemis, Kec. Gambut, Kabupaten Banjar, Kalimantan Selatan 70652",Hotel,4,-3.390732198,114.6541986,4.9
+13,Urbanview Hotel Keys Home Syariah Banjarmasin,"Jl. Pangeran Hidayatullah komp. wasaka No.14, Sungai Jingah, Kec. Banjarmasin Utara, Kota Banjarmasin, Kalimantan Selatan 70121",Hotel,3,-3.301664614,114.607024,4.9
+14,Mahardika Guest House,"Jl. Pangeran Hidayatullah Komplek Ruko No.7, Benua Anyar, Kec. Banjarmasin Utara, Kota Banjarmasin, Kalimantan Selatan 70121",Guesthouse,-,-3.30203898,114.6084797,4.7
+15,RedDoorz Syariah near Taman Siring 2 Banjarmasin,"Jl. Seberang Mesjid No.17, Seberang Mesjid, Kec. Banjarmasin Tengah, Kota Banjarmasin, Kalimantan Selatan 70123",Hotel,2,-3.310768917,114.5948768,4.6
+16,SPOT ON 1983 Dc Guest House,"Jl. Simp. Sei Mesa, Seberang Mesjid, Kec. Banjarmasin Tengah, Kota Banjarmasin, Kalimantan Selatan 70123",Guesthouse,-,-3.313605513,114.5939456,4.4
+17,RedDoorz near RSD Idaman Banjarbaru Syariah,"Jl. Hamdanah, Guntungmanggis, Kec. Landasan Ulin, Kota Banjar Baru, Kalimantan Selatan 70721",Hostel,-,-3.463343139,114.7876691,4.8
+18,Faradisa homestay,"GRC2+J74, Guntungmanggis, Landasan Ulin, Banjarbaru City, South Kalimantan 70731",Homestay,-,-3.478379278,114.8006496,4.8
+19,Soka Guesthouse Syariah,"North Loktabat, Banjarbaru Utara, Banjarbaru City, South Kalimantan 70714",Guesthouse,-,-3.435451756,114.8339825,4.7
+20,Shafwah Guesthouse Syariah,"Jalan P. Suriansyah Ujung Loktabat Utara Kecamatan Banjarbaru Utara 17, Jl. P. Suriansyah Ujung No.17, Loktabat Utara, Kec. Banjarbaru Utara, Kota Banjar Baru, Kalimantan Selatan 70711",Guesthouse,-,-3.437551561,114.8325021,4.4
+21,Penginapan Violet Syariah,"Jl. H. Mistar Cokrokusumo Ruko No.3, RT.2/RW.1, Cempaka, Kec. Cemp., Kota Banjar Baru, Kalimantan Selatan 70713",Guesthouse,-,-3.469174749,114.8525114,4.6
+22,Montana Hotel Syariah,"RT.005/RW.001, Guntung paikat, Banjarbaru Selatan, Banjarbaru City, South Kalimantan 70713",Hotel,3,-3.443803278,114.8329598,4.4
+23,RedDoorz Syariah,"North Loktabat, Banjarbaru Utara, Banjarbaru City, South Kalimantan 70714",Guesthouse,-,-3.442278332,114.8359771,4.3
+24,Homestay Semata Wayang Syariah,"Jl. Janar No.2, Loktabat Utara, Kec. Banjarbaru Utara, Kota Banjar Baru, Kalimantan Selatan 70714",Homestay,-,-3.440765324,114.8272645,4.2
+25,Urbanview Hotel syariah 99 Banjarbaru by RedDoorz,"Jl. Garuda No.80, Loktabat Utara, Kec. Banjarbaru Utara, Kota Banjar Baru, Kalimantan Selatan 70711",Hotel,3,-3.441754033,114.8420782,4.5
+26,Penginapan Hokky Studio,"KOMPLEK MEGATAMA LAMA, Jl. Abadi III NO 185, Guntungmanggis, Kec. Landasan Ulin, Kota Banjar Baru, Kalimantan Selatan 70725",Guesthouse,-,-3.476383012,114.8040081,4.1
+27,Favehotel Banjarbaru,"Jl. A. Yani No.32, Loktabat Utara, Kec. Landasan Ulin, Kota Banjar Baru, Kalimantan Selatan 70714",Hotel,3,-3.44435029,114.8102606,4.8
+28,"Novotel Banjarmasin Airport","Jl. A. Yani No.Km 27 No 1A, Landasan Ulin Tim., Kec. Landasan Ulin, Kota Banjar Baru, Kalimantan Selatan 70724",Hotel,4,-3.44575265,114.7650488,4.6
+29,FUGO Hotel Banjarmasin,"Jl. A. Yani No.98, Melayu, Kec. Banjarmasin Tengah, Kota Banjarmasin, Kalimantan Selatan 70232",Hotel,4,-3.322685335,114.6035805,4.6
+30,KAMPUNG NUSANTARA RESORT,"Jl. Pintu Air Gg. Patmaraga No.78B, Tanjung Rema Darat, Kec. Martapura, Kabupaten Banjar, Kalimantan Selatan 70613",Resort,-,-3.426072005,114.8604236,4.5
+31,"Aeris Hotel Banjarbaru","Jl. Panglima Batur Timur Jalan P. Suriansyah Ujung, Loktabat Utara, Kec. Banjarbaru Utara, Kota Banjar Baru, Kalimantan Selatan 70714",Hotel,3,-3.439280383,114.8222605,4.9
+32,Penginapan Arira (Syariah),"Jl. AES Nasution No.100, Marabahan Kota, Kec. Marabahan, Kabupaten Barito Kuala, Kalimantan Selatan 70511",Guesthouse,-,-2.979548886,114.7677206,4.4
+33,Qianna Inn Kandangan,"Jl. Jend. Sudirman No.63, Tibung Raya, Kec. Kandangan, Kabupaten Hulu Sungai Selatan, Kalimantan Selatan 71213",Hotel,2,-2.791686553,115.2617647,4.1
+34,Hotel Tapin,"3594+HV7, Jalan Brigjen H. Hasan Baseri No.1A, Rantau Kiwa, Kec. Tapin Utara, Kabupaten Tapin, Kalimantan Selatan 71152",Hotel,2,-2.929644195,115.1577327,3.8
+35,"Mountain Meratus Resort","Loksado, desa loklahung, Kandangan, Kabupaten Hulu Sungai Selatan, Kalimantan Selatan 71282",Hotel,2,-2.798807819,115.5004485,4.5
+36,Riam Hanai Waterfall,"Loksado, desa loklahung, Kandangan, Kabupaten Hulu Sungai Selatan, Kalimantan Selatan 71282",Hotel,2,-2.800629762,115.4999108,4.5
+37,Madani Hotel,"C9FR+RQM, Mandingin, Kec. Barabai, Kabupaten Hulu Sungai Tengah, Kalimantan Selatan 71315",Hotel,2,-2.574599438,115.3918713,4.1
+38,Hotel Balqis,"Jl. Norman Umar No.87, Kebun Sari, Kec. Amuntai Tengah, Kabupaten Hulu Sungai Utara, Kalimantan Selatan 71414",Hotel,2,-2.423603764,115.2520141,4.0
+39,Ar-Raudah Hotel Syariah,"Jl.lingkar timur No.Rt13, Paringin Kota, Kec. Paringin, Kabupaten Balangan, Kalimantan Selatan 71614",Hotel,2,-2.313367412,115.4601857,4.7
+40,Jelita Tanjung Hote,"Jalan P. M. Noor No.1A, Pembataan, Kec. Murung Pudak, Kabupaten Tabalong, Kalimantan Selatan 71571",Hotel,2,-2.171946965,115.3964395,3.9
+41,Minosa Resort Hotel,"Jl. Suwandi Sumarta, Kebun Sari, Kec. Amuntai Tengah, Kabupaten Hulu Sungai Utara, Kalimantan Selatan 71419",Hotel,2,-2.425155288,115.24944,4.2
+42,Aston Tanjung City ,"RCFF+7HJ, Jl. Mabuun Raya, Mabu'un, Kec. Murung Pudak, Kabupaten Tabalong, Kalimantan Selatan 71571",Hotel ,4,-2.17627628,115.4234843,4.6
+43,Hotel Ashofa Syariah,"Jl. A. Yani, Maburai, Kec. Murung Pudak, Kabupaten Tabalong, Kalimantan Selatan 71571",Hotel,1,-2.194993056,115.4454012,4.5
+44,Sinar Hotel Pelaihari,"Jl. KH. Mansyur No.10, Angsau, Kec. Pelaihari, Kabupaten Tanah Laut, Kalimantan Selatan 70815",Hotel,1,-3.790057208,114.7756808,4.0
+45,Sunrise Resort,"Jl. Pariwisata, Batakan, Pelaihari, Kabupaten Tanah Laut, Kalimantan Selatan 70871",Hotel,2,-4.086141189,114.6300531,3.8
+46,"Hotel Deghan","33XR+9H8, Asam Asam, Kec. Jorong, Kabupaten Tanah Laut, Kalimantan Selatan 70881",Hotel,1,-3.899880638,115.0905545,4.4
+47,Hotel Tirta Sari,"7JJ8+2VX, Mekar Jaya, Kec. Angsana, Kabupaten Tanah Bumbu, Kalimantan Selatan 72275",Hotel,3,-3.719768643,115.6176674,4.7
+48,"Homestay Tirta Asri 2","Jalan Transmigrasi Plajau, Kampung Baru, Simpang Empat, Kp. Baru, Kec. Simpang Empat, Kabupaten Tanah Bumbu, Kalimantan Selatan 72273",Homestay,-,-3.415276668,115.9974292,4.3
+49,Medina Hotel ( Putri Duyung ),"Jl. Batulicin - Pelaihari, Gusungnge, Kec. Kusan Hilir, Kabupaten Tanah Bumbu, Kalimantan Selatan 72273",Hotel,2,-3.6136046,115.9076715,4.1
+50,Ebony Hotel,"G2X2+8P6, Jl. Raya Batulicin, Batulicin, Kec. Batulicin, Kabupaten Tanah Bumbu, Kalimantan Selatan 72273",Hotel,2,-3.451425734,116.0010155,4.3
+51,Lotusa Batulicin,"Jl. Raya Kodeco KM 4. Sari Gadung. Kec. Simpang Empat, Sari Gadung, Kec. Batulicin, Kabupaten Tanah Bumbu, Kalimantan Selatan 72211",Hotel ,4,-3.399176334,115.9864868,5.0
+52,Idham Halik Homestay,"X323+976, Tlk. Tamiang, Kec. Pulau Laut Bar., Kab. Kotabaru, Kalimantan Selatan 72153",Homestay,-,-4.049034463,116.0531541,5.0
+53,Villa Syakila,"X322+M9V, Pantai, Tlk. Tamiang, Kec. Pulau Laut Tj. Selayar, Kab. Kotabaru, Kalimantan Selatan 72153",Villa,-,-4.048246536,116.0509125,4.8
+54,THE BOLA VILA,"RT.05, Teluk Tamiang, Pulaulaut Tanjung Selayar, Kotabaru Regency, South Kalimantan 72153",Villa,-,-4.046333377,116.0514731,4.5
+55,Hotel Grand Surya,"Jl. Suryagandamana No.10, Dirgahayu, Kec. Pulau Laut Utara, Kab. Kotabaru, Kalimantan Selatan 72111",Hotel,4,-3.241822909,116.2259143,4.3
+56,Hotel Libra,"RX6J+QMH, Tegal Rejo, Serongga, Kec. Kelumpang Hilir, Kab. Kotabaru, Kalimantan Selatan 72211",Hotel,2,-3.187595162,115.9817515,3.7

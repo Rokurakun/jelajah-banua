@@ -1,0 +1,1620 @@
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Cinzel:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+    --banua-dark: #090d16;
+    --banua-panel: rgba(11, 16, 28, 0.92);
+    --banua-cyan: #00e5ff;
+    --banua-cyan-dim: rgba(0, 229, 255, 0.28);
+    --banua-accent: #ff2a5f;
+    --banua-gold: #f5c542;
+    --banua-gold-dim: rgba(245, 197, 66, 0.35);
+    --banua-light: #f8fafc;
+    --font-serif: 'Cinzel', serif;
+    --font-hud: 'Chakra Petch', sans-serif;
+    --font-body: 'Plus Jakarta Sans', sans-serif;
+    --col-w: 330px;
+}
+
+body, #map {
+    font-family: var(--font-body) !important;
+    background: var(--banua-dark) !important;
+}
+
+#popup, .ol-popup { display: none !important; }
+
+/* =========================================================
+1. KOLOM KIRI: JUDUL + KARTU DETAIL
+   ========================================================= */
+#banua-left-col {
+    position: fixed;
+    top: 12px;
+    left: 60px;
+    width: var(--col-w);
+    max-height: calc(100vh - 290px);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    pointer-events: none;
+}
+
+.banua-title-card {
+    pointer-events: auto;
+    position: relative;
+    align-self: flex-start;
+    background: linear-gradient(135deg, rgba(9, 13, 22, 0.97) 0%, rgba(16, 24, 42, 0.94) 100%);
+    color: var(--banua-light);
+    padding: 12px 32px 13px 20px;
+    border-left: 5px solid var(--banua-cyan);
+    border-top: 1px solid var(--banua-gold-dim);
+    border-bottom: 1px solid var(--banua-cyan-dim);
+    clip-path: polygon(0 0, 100% 0, 91% 100%, 0% 100%);
+    box-shadow: 7px 7px 0px rgba(0, 229, 255, 0.22);
+}
+
+.banua-title-card::after {
+    content: "";
+    position: absolute;
+    inset: 3px 14px 3px 3px;
+    border-top: 1px solid rgba(245, 197, 66, 0.25);
+    border-right: 1px solid rgba(0, 229, 255, 0.25);
+    clip-path: polygon(0 0, 100% 0, 92% 100%, 0% 100%);
+    pointer-events: none;
+}
+
+.banua-sub {
+    font-family: var(--font-hud);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2.5px;
+    color: var(--banua-gold);
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.banua-sub::before {
+    content: "◆";
+    font-size: 8px;
+    color: var(--banua-cyan);
+}
+
+.banua-main-title {
+    font-family: var(--font-serif);
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    margin: 2px 0 0 0;
+    text-transform: uppercase;
+    text-shadow: 2px 2px 0px rgba(0, 229, 255, 0.25);
+}
+
+.banua-main-title::first-letter {
+    color: var(--banua-cyan);
+    font-size: 25px;
+}
+
+#banua-detail:empty { display: none; }
+
+#banua-detail {
+    pointer-events: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.banua-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--banua-panel);
+    color: #fff;
+    border: 1px solid rgba(0, 229, 255, 0.45);
+    border-top: 2px solid var(--banua-gold);
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+    box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(10px);
+    animation: banuaCardSlashIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes banuaCardSlashIn {
+    0% {
+        opacity: 0;
+        transform: translateX(-28px) skewX(-4deg);
+        clip-path: polygon(0 0, 0 0, 0 14px, 0 100%, 0 100%, 0 calc(100% - 14px));
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0) skewX(0deg);
+        clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+    }
+}
+
+@keyframes banuaCardIn {
+    from { opacity: 0; transform: translateX(-18px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+.banua-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 14px;
+    background: linear-gradient(90deg, rgba(255, 42, 95, 0.18) 0%, var(--banua-dark) 60%);
+    border-left: 4px solid var(--banua-accent);
+    border-bottom: 1px solid rgba(245, 197, 66, 0.25);
+}
+
+.banua-card-tag {
+    font-family: var(--font-hud);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    color: var(--banua-cyan);
+}
+
+.banua-card-x,
+.banua-back {
+    font-family: var(--font-hud);
+    font-weight: 700;
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.04);
+    color: #fff;
+    border: 1px solid rgba(245, 197, 66, 0.4);
+    transition: all 0.16s ease;
+}
+
+.banua-card-x { width: 26px; height: 26px; font-size: 13px; line-height: 1; margin-right: 4px; }
+.banua-back { font-size: 11px; padding: 5px 12px; margin: 10px 14px 0; align-self: flex-start; letter-spacing: 0.8px; }
+
+.banua-card-x:hover,
+.banua-back:hover {
+    background: var(--banua-accent);
+    border-color: var(--banua-accent);
+    transform: translateX(-2px);
+}
+
+.banua-card-body {
+    padding: 12px 15px 16px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.banua-card-body > * {
+    animation: banuaDetailStep 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.banua-card-body > :nth-child(1) { animation-delay: 0.05s; }
+.banua-card-body > :nth-child(2) { animation-delay: 0.09s; }
+.banua-card-body > :nth-child(3) { animation-delay: 0.13s; }
+.banua-card-body > :nth-child(4) { animation-delay: 0.17s; }
+.banua-card-body > :nth-child(5) { animation-delay: 0.21s; }
+.banua-card-body > :nth-child(n+6) { animation-delay: 0.24s; }
+
+@keyframes banuaDetailStep {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.banua-card-title {
+    font-family: var(--font-serif);
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.28;
+    margin: 0 0 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid rgba(0, 229, 255, 0.22);
+    padding-bottom: 8px;
+}
+
+.banua-card-photo {
+    width: 100%;
+    height: 155px;
+    margin: 2px 0 12px;
+    overflow: hidden;
+    border: 1px solid rgba(245, 197, 66, 0.45);
+    background: var(--banua-dark);
+    flex: 0 0 auto;
+}
+
+.banua-card-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.3s ease;
+}
+
+.banua-card-photo:hover img { transform: scale(1.04); }
+
+.banua-meta {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: 7px 10px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    margin: 0 0 4px;
+}
+
+.banua-meta dt {
+    margin: 0;
+    font-family: var(--font-hud);
+    font-size: 10.5px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--banua-gold);
+    padding-top: 2px;
+}
+
+.banua-meta dd { margin: 0; color: #e2e8f0; }
+.banua-meta .gold { color: var(--banua-gold); font-weight: 700; letter-spacing: 1px; }
+
+.banua-near-title {
+    font-family: var(--font-hud);
+    font-size: 10.5px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--banua-cyan);
+    margin: 12px 0 7px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(245, 197, 66, 0.35);
+}
+
+.banua-near {
+    display: grid;
+    grid-template-columns: 22px 1fr auto;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-size: 12.5px;
+    color: #fff;
+    background: linear-gradient(90deg, rgba(255, 42, 95, 0.14), rgba(11, 16, 28, 0.6));
+    border: 1px solid rgba(255, 42, 95, 0.45);
+    border-left: 3px solid var(--banua-accent);
+    padding: 7px 10px;
+    margin-bottom: 6px;
+    transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.banua-near:hover {
+    background: rgba(255, 42, 95, 0.28);
+    transform: translateX(4px);
+    border-color: var(--banua-gold);
+}
+.banua-near b { font-family: var(--font-hud); color: var(--banua-gold); }
+.banua-near em { font-style: normal; font-size: 11px; opacity: 0.85; white-space: nowrap; }
+
+.banua-gmaps-link {
+    display: block;
+    margin-top: 12px;
+    text-align: center;
+    background: var(--banua-cyan);
+    color: var(--banua-dark) !important;
+    font-family: var(--font-hud);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    padding: 10px 12px;
+    text-decoration: none;
+    text-transform: uppercase;
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    transition: all 0.2s ease;
+}
+
+.banua-gmaps-link:hover {
+    background: var(--banua-gold);
+    transform: translateY(-2px);
+}
+
+.banua-hint {
+    pointer-events: auto;
+    align-self: flex-start;
+    max-width: 300px;
+    background: var(--banua-panel);
+    color: #e2e8f0;
+    border-left: 4px solid var(--banua-gold);
+    border-top: 1px solid rgba(0, 229, 255, 0.3);
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+    box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.35);
+    padding: 10px 14px;
+    font-size: 12px;
+    line-height: 1.5;
+    backdrop-filter: blur(8px);
+    animation: banuaCardIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.banua-hint b {
+    display: block;
+    font-family: var(--font-hud);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--banua-gold);
+    margin-bottom: 3px;
+}
+
+#banua-detail:not(:empty) + .banua-hint,
+#banua-left-col.seen .banua-hint { display: none; }
+#banua-left-col.under-panel #banua-detail { display: none; }
+
+/* =========================================================
+2. KOLOM KANAN: PANEL GABUNGAN + LEGENDA
+   ========================================================= */
+#banua-right-col {
+    position: fixed;
+    top: 0px;
+    right: 0px;
+    bottom: 25px;
+    width: calc(var(--col-w) + 50px);
+    z-index: 1000;
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    pointer-events: none;
+}
+
+#banua-rail {
+    pointer-events: auto;
+    position: relative;
+    flex: 0 0 65px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 0;
+    background: var(--banua-dark);
+    border: 1px solid rgba(0, 229, 255, 0.4);
+    border-left: 1px solid var(--banua-gold-dim);
+    box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.35);
+}
+
+.banua-rail-btn {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 100%;
+    height: 58px;
+    padding: 0;
+    background: transparent;
+    color: #fff;
+    border: 0;
+    border-left: 3px solid transparent;
+    cursor: pointer;
+    font-family: var(--font-hud);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.banua-rail-btn i { font-size: 16px; color: var(--banua-cyan); }
+.banua-rail-btn:hover { background: rgba(0, 229, 255, 0.15); }
+.banua-rail-btn.active { background: transparent; color: var(--banua-dark); border-left-color: transparent; }
+.banua-rail-btn.active i { color: var(--banua-dark); }
+.banua-rail-btn[data-menu="legend"] { display: none; }
+.banua-about-btn { margin-top: auto; }
+
+#banua-rail.panel-collapsed .banua-rail-btn.active { color: var(--banua-cyan); }
+#banua-rail.panel-collapsed .banua-rail-btn.active i { color: var(--banua-gold); }
+
+#banua-info-panel {
+    pointer-events: auto;
+    position: relative;
+    overflow: hidden;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background:
+        radial-gradient(rgba(0, 229, 255, 0.06) 1px, transparent 1px),
+        var(--banua-panel);
+    background-size: 14px 14px, auto;
+    color: #fff;
+    border: 1px solid rgba(0, 229, 255, 0.42);
+    border-top: 2px solid var(--banua-gold);
+    clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%, 0 14px);
+    box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.38);
+    backdrop-filter: blur(10px);
+    transform-origin: right center;
+}
+
+#banua-info-panel::before {
+    content: attr(data-watermark);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    position: absolute;
+    right: -18px;
+    bottom: 24px;
+    font-family: var(--font-serif);
+    font-size: 86px;
+    font-weight: 900;
+    letter-spacing: 6px;
+    color: rgba(0, 229, 255, 0.045);
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    pointer-events: none;
+    user-select: none;
+    z-index: 0;
+}
+
+#banua-info-panel::after {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border: 1px solid rgba(245, 197, 66, 0.14);
+    clip-path: polygon(11px 0, 100% 0, 100% 100%, 0 100%, 0 11px);
+    pointer-events: none;
+    z-index: 0;
+}
+
+@media (min-width: 641px) {
+    #banua-info-panel {
+        transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+                    opacity 0.26s ease,
+                    clip-path 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+                    visibility 0s linear 0s;
+    }
+
+    #banua-info-panel.collapsed {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateX(36px) skewX(-3deg) scaleX(0.92);
+        clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%, 100% 14px);
+        transition: transform 0.28s cubic-bezier(0.55, 0, 0.35, 1),
+                    opacity 0.22s ease,
+                    clip-path 0.28s cubic-bezier(0.55, 0, 0.35, 1),
+                    visibility 0s linear 0.28s;
+    }
+}
+
+#banua-info-panel.opening::before {
+    animation: banuaWatermarkShift 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes banuaWatermarkShift {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.banua-panel-head,
+.banua-legend-head {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-hud);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    padding: 10px 14px 10px 18px;
+    background: linear-gradient(90deg, rgba(0, 229, 255, 0.14), var(--banua-dark) 75%);
+    color: var(--banua-cyan);
+    border-left: 4px solid var(--banua-accent);
+    border-bottom: 1px solid rgba(245, 197, 66, 0.25);
+    cursor: pointer;
+    user-select: none;
+}
+
+.banua-panel-head { cursor: default; }
+.banua-caret { transition: transform 0.2s ease; font-size: 11px; color: var(--banua-gold); }
+.collapsed > .banua-panel-head .banua-caret,
+.collapsed > .banua-legend-head .banua-caret { transform: rotate(-90deg); }
+
+.banua-pane {
+    position: relative;
+    z-index: 1;
+    display: none;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1 1 auto;
+}
+
+.banua-pane.on { display: flex; }
+.banua-field, .banua-stats, .banua-panel-sub, .banua-search { flex: 0 0 auto; }
+
+.banua-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin: 10px 14px 0;
+}
+
+.banua-search i {
+    position: absolute;
+    left: 11px;
+    font-size: 12px;
+    color: var(--banua-gold);
+    pointer-events: none;
+}
+
+#banua-search {
+    width: 100%;
+    box-sizing: border-box;
+    background: rgba(9, 13, 22, 0.9);
+    color: #fff;
+    border: 1px solid rgba(0, 229, 255, 0.4);
+    border-left: 3px solid var(--banua-cyan);
+    font-family: var(--font-body);
+    font-size: 13px;
+    padding: 8px 30px 8px 32px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+#banua-search::placeholder { color: rgba(255, 255, 255, 0.45); }
+#banua-search:focus { border-color: var(--banua-gold); box-shadow: 0 0 0 1px var(--banua-gold-dim); }
+
+#banua-search-x {
+    position: absolute;
+    right: 4px;
+    width: 24px;
+    height: 24px;
+    display: none;
+    background: transparent;
+    color: #fff;
+    border: 0;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+#banua-search-x:hover { color: var(--banua-accent); }
+.banua-search.has-text #banua-search-x { display: block; }
+
+#banua-pane-layers, #banua-pane-legend { overflow-y: auto; padding: 10px 14px; }
+
+.banua-lay-group {
+    font-family: var(--font-hud);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--banua-gold);
+    margin: 10px 0 6px;
+}
+
+.banua-lay-group:first-child { margin-top: 0; }
+
+.banua-lay-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.banua-lay-item:hover { background: rgba(0, 229, 255, 0.15); border-left-color: var(--banua-cyan); transform: translateX(3px); }
+.banua-lay-item input { accent-color: var(--banua-cyan); width: 15px; height: 15px; margin: 0; cursor: pointer; }
+
+.banua-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px 6px;
+}
+
+.banua-filter-label {
+    font-family: var(--font-hud);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--banua-gold);
+    letter-spacing: 1px;
+    white-space: nowrap;
+}
+
+#banua-region-select {
+    flex: 1;
+    min-width: 0;
+    background: rgba(9, 13, 22, 0.9);
+    color: #fff;
+    border: 1px solid rgba(0, 229, 255, 0.4);
+    font-family: var(--font-body);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 8px;
+    outline: none;
+    cursor: pointer;
+}
+
+#banua-region-select:focus { border-color: var(--banua-gold); }
+#banua-region-select option { background: var(--banua-dark); color: #fff; }
+
+.banua-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 14px 8px;
+    max-height: 160px;
+    flex: 0 0 auto;
+    overflow-y: auto;
+}
+
+.banua-chip {
+    position: relative;
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    background: rgba(9, 13, 22, 0.75);
+    border: 1px solid rgba(0, 229, 255, 0.38);
+    clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+    padding: 4px 11px;
+    cursor: pointer;
+    transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.banua-chip i { font-style: normal; opacity: 0.7; margin-left: 5px; font-size: 10px; }
+.banua-chip:hover {
+    background: rgba(0, 229, 255, 0.2);
+    border-color: var(--banua-cyan);
+    transform: translateY(-1px);
+}
+.banua-chip.active {
+    background: linear-gradient(110deg, var(--banua-cyan) 0%, #38bdf8 85%, var(--banua-gold) 100%);
+    color: var(--banua-dark);
+    font-weight: 700;
+    border-color: var(--banua-gold);
+}
+.banua-chip.zero:not(.active) { opacity: 0.35; }
+
+.banua-stats {
+    display: flex;
+    margin: 4px 14px 8px;
+    padding: 7px 6px;
+    gap: 8px;
+    background: linear-gradient(135deg, rgba(245, 197, 66, 0.08) 0%, rgba(0, 229, 255, 0.06) 100%);
+    border-top: 1px solid rgba(245, 197, 66, 0.35);
+    border-bottom: 1px solid rgba(0, 229, 255, 0.35);
+    position: relative;
+}
+.banua-stats::after {
+    content: "";
+    position: absolute;
+    top: 15%;
+    bottom: 15%;
+    left: 50%;
+    width: 1px;
+    background: linear-gradient(to bottom, transparent, var(--banua-gold), transparent);
+    transform: rotate(12deg);
+}
+.banua-stats > div { flex: 1; text-align: center; }
+.banua-stats b {
+    display: block;
+    font-family: var(--font-serif);
+    font-size: 25px;
+    font-weight: 900;
+    line-height: 1.1;
+    color: var(--banua-gold);
+    text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.5);
+}
+.banua-stats span {
+    font-family: var(--font-hud);
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--banua-cyan);
+}
+
+.banua-panel-sub {
+    font-family: var(--font-hud);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    padding: 6px 14px;
+    color: var(--banua-gold);
+    background: rgba(9, 13, 22, 0.55);
+    border-top: 1px dashed rgba(245, 197, 66, 0.35);
+    border-bottom: 1px solid rgba(0, 229, 255, 0.15);
+}
+
+.banua-list {
+    list-style: none;
+    margin: 0;
+    padding: 4px 0 8px;
+    overflow-y: auto;
+    flex: 1 1 auto;
+    min-height: 90px;
+}
+
+.banua-list li {
+    position: relative;
+    padding: 8px 14px 8px 16px;
+    font-size: 12.5px;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.banua-list li .n { display: block; font-weight: 600; transition: transform 0.16s ease; }
+.banua-list li .k { display: block; font-size: 10.5px; opacity: 0.6; margin-top: 1px; transition: transform 0.16s ease; }
+
+.banua-list li:hover {
+    background: linear-gradient(90deg, var(--banua-cyan) 0%, rgba(0, 229, 255, 0.85) 88%, var(--banua-gold) 100%);
+    color: var(--banua-dark);
+    border-left: 5px solid var(--banua-accent);
+}
+.banua-list li:hover .n,
+.banua-list li:hover .k {
+    transform: translateX(5px);
+    opacity: 1;
+}
+.banua-list li:hover .n { font-weight: 700; }
+
+.banua-list li.active {
+    background: linear-gradient(100deg, var(--banua-cyan) 0%, var(--banua-cyan) 80%, var(--banua-gold) 100%);
+    color: var(--banua-dark);
+    border-left: 8px solid var(--banua-accent);
+    margin: 3px 8px 3px 0;
+    padding: 10px 26px 10px 16px;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+    animation: banuaActiveIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.banua-list li.active .n { font-size: 13.5px; font-weight: 800; }
+.banua-list li.active .k { opacity: 0.8; font-weight: 600; }
+.banua-list li.active::after {
+    content: "▶";
+    position: absolute;
+    right: 26px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 10px;
+    color: var(--banua-dark);
+}
+
+.banua-list li.empty { cursor: default; opacity: 0.6; font-style: italic; }
+.banua-list li.empty:hover { background: transparent; color: inherit; border-left-color: transparent; }
+.banua-list li.empty:hover .n { transform: none; }
+
+.banua-list, .banua-chips, .banua-card-body, .banua-legend-body { scrollbar-width: thin; scrollbar-color: var(--banua-cyan) transparent; }
+.banua-list::-webkit-scrollbar,
+.banua-chips::-webkit-scrollbar,
+.banua-card-body::-webkit-scrollbar,
+.banua-legend-body::-webkit-scrollbar { width: 5px; }
+.banua-list::-webkit-scrollbar-thumb,
+.banua-chips::-webkit-scrollbar-thumb,
+.banua-card-body::-webkit-scrollbar-thumb,
+.banua-legend-body::-webkit-scrollbar-thumb { background: var(--banua-cyan); }
+
+#banua-legend {
+    position: fixed;
+    left: 62px;
+    bottom: 24px;
+    width: 235px;
+    z-index: 1000;
+    background: var(--banua-panel);
+    color: #fff;
+    border: 1px solid rgba(0, 229, 255, 0.42);
+    border-top: 2px solid var(--banua-gold);
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+    box-shadow: 7px 7px 0 rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(10px);
+}
+
+.banua-legend-body {
+    padding: 8px 14px 10px;
+    max-height: 22vh;
+    opacity: 1;
+    overflow-y: auto;
+    transition: max-height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.2s ease,
+                padding 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#banua-legend.collapsed .banua-legend-body {
+    max-height: 0;
+    opacity: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.banua-leg-group {
+    font-family: var(--font-hud);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--banua-gold);
+    margin: 6px 0 4px;
+}
+
+.banua-leg-group:first-child { margin-top: 0; }
+.banua-leg-row { display: flex; align-items: center; gap: 9px; font-size: 12px; padding: 2.5px 0; }
+.banua-leg-ico { width: 20px; height: 20px; flex: 0 0 20px; display: flex; align-items: center; justify-content: center; }
+.banua-leg-ico img { max-width: 20px; max-height: 20px; }
+.banua-leg-dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.6); }
+
+/* =========================================================
+3. HOVER BADGE WILAYAH
+   ========================================================= */
+#banua-hover-badge {
+    position: fixed;
+    pointer-events: none;
+    z-index: 1100;
+    background: var(--banua-dark);
+    color: #ffffff;
+    font-family: var(--font-hud);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    padding: 6px 18px 6px 14px;
+    border-left: 4px solid var(--banua-accent);
+    border-top: 1px solid var(--banua-gold);
+    clip-path: polygon(0 0, 100% 0, 91% 100%, 0% 100%);
+    box-shadow: 5px 5px 0px rgba(0, 229, 255, 0.25);
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+#banua-hover-badge.visible { opacity: 1; transform: translateY(0); }
+
+/* =========================================================
+4. DOCK BAWAH
+   ========================================================= */
+#banua-bottom-dock {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    display: flex;
+    gap: 10px;
+    flex-wrap: nowrap;
+    justify-content: center;
+    width: max-content;
+    max-width: 92vw;
+}
+
+.banua-btn {
+    position: relative;
+    font-family: var(--font-hud);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    padding: 9px 20px;
+    border: 1px solid rgba(0, 229, 255, 0.35);
+    border-bottom: 2px solid var(--banua-gold-dim);
+    background: var(--banua-dark);
+    color: #ffffff;
+    cursor: pointer;
+    transform: skewX(-14deg);
+    box-shadow: 4px 4px 0px rgba(0, 0, 0, 0.45);
+    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.banua-btn span { display: inline-block; transform: skewX(14deg); position: relative; z-index: 1; }
+.banua-btn i { font-style: normal; }
+.banua-btn .sm { display: none; }
+
+.banua-btn:hover {
+    background: rgba(16, 24, 42, 0.98);
+    color: var(--banua-cyan);
+    border-color: var(--banua-cyan);
+    transform: skewX(-14deg) translateY(-3px);
+    box-shadow: 5px 6px 0px rgba(0, 229, 255, 0.35);
+}
+
+.banua-btn.active {
+    background: linear-gradient(110deg, var(--banua-cyan) 0%, #38bdf8 82%, var(--banua-gold) 100%);
+    color: var(--banua-dark);
+    border-color: var(--banua-gold);
+    transform: skewX(-14deg) translateY(-3px);
+    box-shadow: 5px 6px 0px var(--banua-accent);
+}
+
+.banua-btn.active:hover {
+    background: linear-gradient(110deg, var(--banua-gold) 0%, #fde047 55%, var(--banua-cyan) 100%);
+    color: var(--banua-dark);
+    border-color: #ffffff;
+    transform: skewX(-14deg) translateY(-6px);
+    box-shadow: 7px 9px 0px var(--banua-accent), 0 0 20px rgba(0, 229, 255, 0.45);
+}
+
+.banua-btn:active,
+.banua-btn.active:active {
+    transform: skewX(-14deg) translateY(0px);
+    box-shadow: 2px 2px 0px var(--banua-accent);
+}
+
+.banua-btn.reset-btn { border-color: rgba(255, 42, 95, 0.45); }
+.banua-btn.reset-btn:hover {
+    background: var(--banua-accent);
+    color: #ffffff;
+    border-color: var(--banua-gold);
+    box-shadow: 5px 6px 0px var(--banua-dark);
+}
+
+/* =========================================================
+5. KONTROL BAWAAN OPENLAYERS (KIRI BAWAH)
+   ========================================================= */
+#banua-left-controls {
+    position: fixed;
+    bottom: 24px;
+    left: 18px;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.banua-theme-ctl { order: 99; }
+
+#banua-left-controls .ol-control {
+    position: static !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    margin: 0 !important;
+    background: transparent !important;
+    padding: 0 !important;
+}
+
+.ol-control button {
+    background-color: var(--banua-dark) !important;
+    color: var(--banua-cyan) !important;
+    border-radius: 0 !important;
+    border: 1px solid rgba(0, 229, 255, 0.4) !important;
+    border-left: 2px solid var(--banua-gold) !important;
+    font-weight: 700 !important;
+    width: 34px !important;
+    height: 34px !important;
+    margin: 0 !important;
+    transition: all 0.18s ease !important;
+}
+
+.ol-zoom button { font-family: var(--font-hud) !important; }
+
+.ol-control button:hover {
+    background-color: var(--banua-cyan) !important;
+    color: var(--banua-dark) !important;
+    transform: scale(1.08);
+}
+
+.layer-switcher { display: none !important; }
+#banua-left-controls [class*="gcd-gl"], #banua-left-controls .ol-search { display: none !important; }
+
+#bottom-right-container { z-index: 999; }
+.bottom-attribution {
+    background: rgba(9, 13, 22, 0.88) !important;
+    border-top: 1px solid var(--banua-gold-dim);
+    border-left: 1px solid var(--banua-gold-dim);
+    padding: 2px 8px !important;
+    font-size: 11px !important;
+}
+.bottom-attribution ul {
+    background: transparent !important;
+    color: #9fb3c8 !important;
+}
+.bottom-attribution a { color: var(--banua-cyan) !important; }
+
+/* =========================================================
+6. ANIMASI MENU & DAFTAR
+   ========================================================= */
+.banua-rail-ind {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 0;
+    background: var(--banua-cyan);
+    box-shadow: inset 3px 0 0 var(--banua-accent);
+    pointer-events: none;
+}
+.banua-rail-ind.ready {
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes banuaPaneIn {
+    from { opacity: 0; transform: translateX(24px); }
+    to   { opacity: 1; transform: none; }
+}
+.banua-pane.on { animation: banuaPaneIn 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+
+@keyframes banuaWipe {
+    from { clip-path: inset(0 100% 0 0); }
+    to   { clip-path: inset(0 0 0 0); }
+}
+#banua-panel-title.wipe { animation: banuaWipe 0.25s steps(8, end); }
+
+@keyframes banuaItemIn {
+    from { opacity: 0; transform: translateX(16px); }
+    to   { opacity: 1; transform: none; }
+}
+@keyframes banuaActiveIn {
+    from { opacity: 0.4; transform: translateX(-12px); }
+    to   { opacity: 1; transform: none; }
+}
+
+.banua-list li { animation: banuaItemIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.banua-list li:nth-child(2) { animation-delay: 0.03s; }
+.banua-list li:nth-child(3) { animation-delay: 0.06s; }
+.banua-list li:nth-child(4) { animation-delay: 0.09s; }
+.banua-list li:nth-child(5) { animation-delay: 0.12s; }
+.banua-list li:nth-child(6) { animation-delay: 0.15s; }
+.banua-list li:nth-child(7) { animation-delay: 0.18s; }
+.banua-list li:nth-child(n+8) { animation-delay: 0.21s; }
+.banua-list.no-anim li { animation: none; }
+
+/* =========================================================
+7. TRANSISI PERGANTIAN MODE
+   ========================================================= */
+#banua-wipe {
+    position: fixed;
+    inset: 0;
+    z-index: 5000;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+    --w1: #ff2a5f; --w2: #00e5ff; --w3: #090d16; --wt: #f5c542;
+}
+#banua-wipe.to-light { --w1: #e11d48; --w2: #0e7490; --w3: #f8fafc; --wt: #0f172a; }
+#banua-wipe.run { visibility: visible; pointer-events: auto; }
+
+#banua-wipe i {
+    position: absolute;
+    top: -10vh;
+    bottom: -10vh;
+    left: -40vh;
+    width: calc(100vw + 80vh);
+    transform: translateX(-130%) skewX(-16deg);
+}
+#banua-wipe i:nth-child(1) { background: var(--w1); }
+#banua-wipe i:nth-child(2) { background: var(--w2); }
+#banua-wipe i:nth-child(3) { background: var(--w3); }
+#banua-wipe.run i { animation: banuaSweep 760ms cubic-bezier(0.65, 0, 0.35, 1) both; }
+#banua-wipe.run i:nth-child(2) { animation-delay: 70ms; }
+#banua-wipe.run i:nth-child(3) { animation-delay: 140ms; }
+
+@keyframes banuaSweep {
+    0%   { transform: translateX(-130%) skewX(-16deg); }
+    40%  { transform: translateX(0) skewX(-16deg); }
+    60%  { transform: translateX(0) skewX(-16deg); }
+    100% { transform: translateX(130%) skewX(-16deg); }
+}
+
+.banua-wipe-text {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 2;
+    margin: 0;
+    padding: 0 16px 8px;
+    white-space: nowrap;
+    font-family: var(--font-serif);
+    font-size: clamp(26px, 7vw, 56px);
+    font-weight: 900;
+    letter-spacing: 5px;
+    color: var(--wt);
+    border-bottom: 4px solid var(--w1);
+    opacity: 0;
+    transform: translate(-50%, -50%) skewX(-12deg);
+}
+#banua-wipe.run .banua-wipe-text { animation: banuaWipeText 760ms ease both; animation-delay: 140ms; }
+
+@keyframes banuaWipeText {
+    0%, 30% { opacity: 0; transform: translate(-90%, -50%) skewX(-12deg); }
+    48%     { opacity: 1; transform: translate(-50%, -50%) skewX(-12deg); }
+    62%     { opacity: 1; transform: translate(-50%, -50%) skewX(-12deg); }
+    82%, 100% { opacity: 0; transform: translate(-10%, -50%) skewX(-12deg); }
+}
+
+/* =========================================================
+8. LANDING PAGE
+   ========================================================= */
+#banua-landing {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background:
+        radial-gradient(circle at 82% 28%, rgba(0, 229, 255, 0.12), transparent 42%),
+        radial-gradient(circle at 18% 75%, rgba(245, 197, 66, 0.08), transparent 45%),
+        rgba(9, 13, 22, 0.88);
+    color: #ffffff;
+    font-family: var(--font-body);
+    scrollbar-width: thin;
+    scrollbar-color: var(--banua-cyan) transparent;
+    transition: opacity 0.35s ease, visibility 0.35s ease;
+}
+#banua-landing::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    pointer-events: none;
+}
+#banua-landing::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.030;
+    background-image: radial-gradient(currentColor 0.75px, transparent 0.75px);
+    background-size: 5px 5px;
+}
+#banua-landing.out { opacity: 0; visibility: hidden; pointer-events: none; }
+#banua-landing::-webkit-scrollbar { width: 6px; }
+#banua-landing::-webkit-scrollbar-thumb { background: var(--banua-cyan); }
+
+.bl-compass-bg {
+    position: fixed;
+    right: -140px;
+    top: -120px;
+    width: 560px;
+    height: 560px;
+    border-radius: 50%;
+    border: 1px solid rgba(245, 197, 66, 0.16);
+    box-shadow:
+        inset 0 0 0 42px transparent,
+        inset 0 0 0 43px rgba(0, 229, 255, 0.12),
+        inset 0 0 0 110px transparent,
+        inset 0 0 0 111px rgba(245, 197, 66, 0.1);
+    pointer-events: none;
+    z-index: 0;
+    animation: blCompassSpin 90s linear infinite;
+}
+@keyframes blCompassSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.bl-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 2;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 26px;
+    pointer-events: none;
+}
+.bl-bar > * { pointer-events: auto; }
+
+.bl-hero {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    min-height: 100svh;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 90px 8vw 60px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+}
+.bl-hero > * { animation: banuaCardIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.bl-hero > :nth-child(2) { animation-delay: 0.08s; }
+.bl-hero > :nth-child(3) { animation-delay: 0.16s; }
+.bl-hero > :nth-child(4) { animation-delay: 0.24s; }
+.bl-hero > :nth-child(5) { animation-delay: 0.32s; }
+
+@keyframes banuaHeroBtnIn {
+    from { opacity: 0; transform: translateX(-18px) skewX(-14deg); }
+    to { opacity: 1; transform: translateY(-3px) skewX(-14deg); }
+}
+
+.bl-hero .banua-btn {
+    animation-name: banuaHeroBtnIn;
+}
+
+.bl-title {
+    font-family: var(--font-serif);
+    font-size: clamp(42px, 8.5vw, 94px);
+    font-weight: 900;
+    text-transform: uppercase;
+    line-height: 0.98;
+    letter-spacing: 2px;
+    margin: 10px 0 20px;
+    padding-left: 22px;
+    border-left: 6px solid var(--banua-gold);
+    text-shadow: 4px 4px 0 rgba(0, 229, 255, 0.22);
+}
+.bl-title em {
+    font-style: italic;
+    font-family: var(--font-hud);
+    color: var(--banua-cyan);
+    letter-spacing: 1px;
+}
+
+.bl-tagline {
+    font-size: clamp(16px, 2.4vw, 22px);
+    line-height: 1.5;
+    max-width: 560px;
+    margin: 0 0 30px;
+    opacity: 0.92;
+}
+
+.bl-cta { font-size: 15px; padding: 13px 30px; }
+
+.bl-scroll {
+    margin-top: 34px;
+    padding: 6px 0;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px dashed transparent;
+    cursor: pointer;
+    font-family: var(--font-hud);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--banua-gold);
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+.bl-scroll:hover { color: var(--banua-cyan); border-bottom-color: var(--banua-cyan); }
+
+.bl-sec { position: relative; z-index: 1; max-width: 1000px; margin: 0 auto; padding: 50px 8vw; }
+
+.bl-h {
+    font-family: var(--font-serif);
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--banua-gold);
+    margin: 0 0 18px;
+    padding-left: 12px;
+    border-left: 4px solid var(--banua-accent);
+}
+
+.bl-p { font-size: 15px; line-height: 1.75; max-width: 680px; margin: 0 0 12px; opacity: 0.92; }
+
+.bl-stats { display: flex; flex-wrap: wrap; gap: 16px; }
+.bl-stats > div {
+    flex: 1 1 150px;
+    padding: 16px 18px;
+    background: var(--banua-panel);
+    border: 1px solid rgba(0, 229, 255, 0.4);
+    border-top: 2px solid var(--banua-gold);
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+    box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.35);
+}
+.bl-stats b { display: block; font-family: var(--font-serif); font-size: 44px; font-weight: 900; line-height: 1.1; color: var(--banua-gold); }
+.bl-stats span { font-family: var(--font-hud); font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--banua-cyan); }
+
+.bl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; }
+.bl-card {
+    padding: 18px;
+    background: var(--banua-panel);
+    border: 1px solid rgba(0, 229, 255, 0.4);
+    border-left: 3px solid var(--banua-gold);
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+    box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.35);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.bl-card:hover { transform: translateY(-3px); border-color: var(--banua-gold); }
+.bl-card i { display: block; font-size: 20px; color: var(--banua-cyan); margin-bottom: 10px; }
+.bl-card h3 { font-family: var(--font-hud); font-size: 14px; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 6px; color: var(--banua-gold); }
+.bl-card p { font-size: 12.5px; line-height: 1.55; margin: 0; opacity: 0.85; }
+
+.bl-dl { display: grid; grid-template-columns: 150px 1fr; gap: 10px 14px; font-size: 14px; line-height: 1.6; margin: 0; }
+.bl-dl dt { font-family: var(--font-hud); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--banua-gold); padding-top: 3px; }
+.bl-dl dd { margin: 0; }
+
+.bl-list { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.85; }
+.bl-list a { color: var(--banua-cyan); }
+
+.bl-foot { position: relative; z-index: 1; text-align: center; padding: 30px 8vw 70px; }
+
+/* =========================================================
+9. MODE TERANG (LIGHT THEME)
+   ========================================================= */
+:root[data-theme="light"] {
+    --banua-dark: #ffffff;   
+    --banua-panel: rgba(255, 255, 255, 0.95);
+    --banua-cyan: #0e7490;
+    --banua-cyan-dim: rgba(14, 116, 144, 0.28);
+    --banua-accent: #e11d48;
+    --banua-gold: #b45309;
+    --banua-gold-dim: rgba(180, 83, 9, 0.3);
+    --banua-light: #0f172a;
+    --banua-ink: #0f172a;
+    --banua-ink-soft: #334155;
+}
+
+:root[data-theme="light"] body,
+:root[data-theme="light"] #map { background: #e2e8f0 !important; }
+
+:root[data-theme="light"] .banua-title-card {
+    background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
+    box-shadow: 6px 6px 0 rgba(14, 116, 144, 0.25);
+}
+
+:root[data-theme="light"] #banua-info-panel {
+    background:
+        radial-gradient(rgba(14, 116, 144, 0.08) 1px, transparent 1px),
+        var(--banua-panel);
+    background-size: 14px 14px, auto;
+}
+:root[data-theme="light"] #banua-info-panel::before { color: rgba(14, 116, 144, 0.06); }
+
+:root[data-theme="light"] #banua-landing {
+    background: rgba(248, 250, 252, 0.9);
+    color: var(--banua-ink);
+}
+
+:root[data-theme="light"] #banua-search,
+:root[data-theme="light"] #banua-region-select {
+    background: #ffffff;
+    color: var(--banua-ink);
+}
+
+:root[data-theme="light"] #banua-info-panel,
+:root[data-theme="light"] #banua-legend,
+:root[data-theme="light"] .banua-card,
+:root[data-theme="light"] .banua-chip,
+:root[data-theme="light"] .banua-near,
+:root[data-theme="light"] .banua-rail-btn,
+:root[data-theme="light"] .banua-btn,
+:root[data-theme="light"] .banua-card-x,
+:root[data-theme="light"] .banua-back,
+:root[data-theme="light"] #banua-search-x,
+:root[data-theme="light"] #banua-region-select option,
+:root[data-theme="light"] #banua-hover-badge { color: var(--banua-ink); }
+
+:root[data-theme="light"] .banua-chip { background: rgba(241, 245, 249, 0.9); }
+:root[data-theme="light"] .banua-near { background: linear-gradient(90deg, rgba(225, 29, 72, 0.1), rgba(248, 250, 252, 0.9)); }
+:root[data-theme="light"] .banua-panel-sub { background: rgba(241, 245, 249, 0.8); }
+
+:root[data-theme="light"] .banua-meta dd,
+:root[data-theme="light"] .banua-hint { color: var(--banua-ink-soft); }
+:root[data-theme="light"] #banua-search::placeholder { color: rgba(15, 23, 42, 0.45); }
+:root[data-theme="light"] .banua-stats b { text-shadow: none; }
+
+:root[data-theme="light"] #banua-info-panel,
+:root[data-theme="light"] #banua-legend,
+:root[data-theme="light"] #banua-rail,
+:root[data-theme="light"] .banua-card,
+:root[data-theme="light"] .bl-stats > div,
+:root[data-theme="light"] .bl-card { border-color: rgba(14, 116, 144, 0.45); }
+
+:root[data-theme="light"] #banua-info-panel,
+:root[data-theme="light"] #banua-legend,
+:root[data-theme="light"] #banua-rail,
+:root[data-theme="light"] .banua-card,
+:root[data-theme="light"] .banua-hint,
+:root[data-theme="light"] .bl-stats > div,
+:root[data-theme="light"] .bl-card { box-shadow: 6px 6px 0 rgba(15, 23, 42, 0.16); }
+
+:root[data-theme="light"] .banua-btn,
+:root[data-theme="light"] .banua-card-x,
+:root[data-theme="light"] .banua-back { border-color: rgba(15, 23, 42, 0.25); }
+:root[data-theme="light"] .banua-leg-dot { border-color: rgba(15, 23, 42, 0.4); }
+
+:root[data-theme="light"] .banua-lay-item:hover,
+:root[data-theme="light"] .banua-chip:not(.active):hover,
+:root[data-theme="light"] .banua-rail-btn:not(.active):hover { background: rgba(14, 116, 144, 0.1); }
+
+:root[data-theme="light"] .banua-btn:hover {
+    background: #0e7490;
+    border-color: #0e7490;
+    color: #ffffff;
+    box-shadow: 5px 6px 0 rgba(15, 23, 42, 0.25);
+}
+:root[data-theme="light"] .banua-btn.reset-btn:hover {
+    background: var(--banua-accent);
+    border-color: var(--banua-accent);
+}
+
+:root[data-theme="light"] .banua-chip.active,
+:root[data-theme="light"] .banua-btn.active {
+    background: linear-gradient(110deg, #0e7490 0%, #0c6a85 82%, #b45309 100%);
+    color: #ffffff;
+    border-color: #b45309;
+}
+
+:root[data-theme="light"] .banua-btn.active:hover {
+    background: linear-gradient(110deg, #b45309 0%, #d97706 55%, #0e7490 100%);
+    color: #ffffff;
+    border-color: #0f172a;
+    transform: skewX(-14deg) translateY(-6px);
+    box-shadow: 7px 9px 0px var(--banua-accent), 0 0 20px rgba(14, 116, 144, 0.35);
+}
+
+:root[data-theme="light"] .banua-btn:active,
+:root[data-theme="light"] .banua-btn.active:active {
+    transform: skewX(-14deg) translateY(0px);
+    box-shadow: 2px 2px 0px var(--banua-accent);
+}
+
+:root[data-theme="light"] .banua-list li:hover {
+    background: linear-gradient(90deg, #0e7490 0%, #0c6a85 100%);
+    color: #ffffff;
+}
+
+:root[data-theme="light"] .banua-list li.active {
+    background: linear-gradient(100deg, #0e7490 0%, #0c6a85 80%, #b45309 100%);
+    color: #ffffff;
+}
+:root[data-theme="light"] .banua-list li.active::after { color: #ffffff; }
+
+:root[data-theme="light"] .banua-rail-btn.active,
+:root[data-theme="light"] .banua-card-x:hover,
+:root[data-theme="light"] .banua-back:hover { color: #ffffff; }
+
+:root[data-theme="light"] .bottom-attribution { background: rgba(255, 255, 255, 0.92) !important; }
+:root[data-theme="light"] .bottom-attribution ul { color: #64748b !important; }
+:root[data-theme="light"] .bottom-attribution a,
+:root[data-theme="light"] .bottom-attribution a:visited { color: var(--banua-cyan) !important; }
+
+/* =========================================================
+10. RESPONSIF (MOBILE, TABLET & LANDSCAPE)
+   ========================================================= */
+@media (max-width: 640px) {
+    :root { --col-w: calc(100vw - 36px); }
+
+    .banua-main-title { font-size: 16px; }
+    .banua-hint, #banua-legend, .measure-control, .ol-search { display: none !important; }
+
+    #banua-left-col { left: 60px; right: 10px; width: auto; top: 8px; max-height: 50vh; }
+    .banua-card-head { padding: 5px 5px 5px 12px; }
+    .banua-card-tag { font-size: 10px; }
+    .banua-card-x { width: 24px; height: 24px; }
+    .banua-card-body { padding: 8px 12px 10px; max-height: 38vh; }
+    .banua-card-title { font-size: 15px; margin-bottom: 6px; }
+    .banua-meta { grid-template-columns: 74px 1fr; gap: 3px 8px; font-size: 11.5px; line-height: 1.35; }
+    .banua-meta dt { font-size: 9.5px; }
+    .banua-near-title { margin: 8px 0 5px; padding-top: 7px; }
+    .banua-near { padding: 5px 8px; font-size: 11.5px; margin-bottom: 4px; }
+    .banua-gmaps-link { margin-top: 8px; padding: 7px 10px; font-size: 11px; }
+
+    #banua-right-col {
+        top: auto;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        width: auto;
+        max-height: 60vh;
+        flex-direction: column-reverse;
+        z-index: 1001;
+    }
+
+    #banua-info-panel {
+        flex: 0 1 auto;
+        border-left: 0;
+        border-right: 0;
+        border-bottom: 0;
+        clip-path: none;
+        transform-origin: bottom center;
+        transition: max-height 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+                    opacity 0.24s ease,
+                    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #banua-info-panel.collapsed {
+        max-height: 0;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(20px);
+    }
+
+    #banua-rail { flex: 0 0 auto; flex-direction: row; gap: 0; padding: 0; border-left: 0; border-right: 0; border-bottom: 0; }
+    .banua-rail-btn { flex: 1; height: 46px; border-left: 0; border-top: 3px solid transparent; }
+    .banua-rail-btn.active { border-top-color: var(--banua-accent); }
+    .banua-rail-btn[data-menu="legend"] { display: flex; }
+    .banua-rail-ind { box-shadow: inset 0 3px 0 var(--banua-accent); }
+    .banua-about-btn { margin-top: 0; }
+
+    #banua-bottom-dock {
+        left: 8px; right: 8px; bottom: 58px;
+        transform: none; width: auto; max-width: none;
+        flex-wrap: nowrap; gap: 6px; justify-content: center;
+    }
+    .banua-btn { padding: 7px 10px; font-size: 11px; letter-spacing: 0.5px; }
+    .banua-btn .lg { display: none; }
+    .banua-btn .sm { display: inline; }
+
+    #banua-left-controls { bottom: 118px; }
+
+    #bottom-right-container {
+        position: fixed !important;
+        bottom: 96px !important;
+        right: 8px !important;
+        z-index: 999;
+    }
+    .bottom-attribution {
+        font-size: 9px !important;
+        padding: 2px 6px !important;
+    }
+
+    .bl-bar { padding: 10px 12px; }
+    .bl-hero { padding: 80px 22px 50px; }
+    .bl-sec { padding: 38px 22px; }
+    .bl-dl { grid-template-columns: 1fr; gap: 2px; }
+    .bl-dl dd { margin-bottom: 10px; }
+}
+
+@media (min-width: 641px) and (max-width: 1060px), (min-width: 641px) and (max-height: 520px) {
+    :root { --col-w: 250px; }
+    #banua-left-col { max-height: calc(100vh - 120px); }
+    #banua-right-col { bottom: 60px; }
+    #banua-legend { display: none; }
+    .banua-rail-btn[data-menu="legend"] { display: flex; }
+    #banua-bottom-dock {
+        bottom: 12px;
+        flex-wrap: nowrap;
+        gap: 6px;
+    }
+    #banua-bottom-dock .banua-btn {
+        padding: 7px 12px;
+        font-size: 11px;
+        letter-spacing: 0.6px;
+    }
+}
+
+@media (max-height: 520px) {
+    #banua-left-col {
+        top: 8px;
+        max-height: calc(100vh - 72px);
+        gap: 8px;
+    }
+    #banua-left-col:has(#banua-detail:not(:empty)) .banua-title-card { display: none; }
+    .banua-card-head { padding: 6px 12px; }
+    .banua-card-body { padding: 8px 12px 12px; max-height: none; }
+    .banua-card-title { font-size: 15px; margin-bottom: 6px; padding-bottom: 5px; }
+    .banua-card-photo { height: 95px; margin: 0 0 8px; }
+    .banua-meta { gap: 4px 8px; font-size: 11.5px; }
+    .banua-gmaps-link { margin-top: 8px; padding: 7px 10px; font-size: 11px; }
+
+    #banua-pane-explore { overflow-y: auto; }
+    .banua-chips { max-height: 72px; }
+    .banua-stats { display: none; }
+    .banua-list { flex: 0 0 auto; overflow-y: visible; }
+}
+
+/* =========================================================
+11. AKSESIBILITAS (REDUCED MOTION & FOCUS)
+   ========================================================= */
+@media (prefers-reduced-motion: reduce) {
+    .banua-card,
+    .banua-card-body > *,
+    .banua-pane.on,
+    .banua-list li,
+    .banua-list li.active,
+    #banua-panel-title.wipe,
+    #banua-info-panel.opening::before,
+    .bl-hero > *,
+    .bl-hero .banua-btn,
+    .bl-compass-bg { animation: none !important; }
+    .banua-rail-ind.ready,
+    #banua-landing,
+    #banua-info-panel,
+    #banua-info-panel.collapsed { transition: none !important; }
+}
+
+:focus-visible { outline: 3px solid #f5c542; outline-offset: 2px; }
+:root[data-theme="light"] :focus-visible { outline-color: #0f172a; }
+.banua-chip:focus-visible, .banua-gmaps-link:focus-visible { outline-offset: -3px; }
+
+/* =========================================================
+12. TOMBOL PUTAR KAMERA
+   ========================================================= */
+.banua-rot-ctl button { display: flex !important; align-items: center; justify-content: center; padding: 0 !important; }
+.banua-rot-ctl svg { display: block; }

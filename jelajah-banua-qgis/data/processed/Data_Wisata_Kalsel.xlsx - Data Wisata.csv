@@ -1,0 +1,97 @@
+id_wisata,wilayah,nama_tempat,kategori,alamat,latitude,longitude,HTM (Rp),jam_operasional (WITA)
+1,Kota Banjarmasin,Pasar Terapung Siring Sungai Martapura,Wisata Bersejarah,"Jl. Piere Tendean, Gadang, Kec. Banjarmasin Tengah, Kota Banjarmasin, 70123","-3,317028","114,593024",Gratis,Pukul 06.00 – 09.00
+2,Kota Banjarmasin,Wisata Susur Sungai Martapura,Wisata Alam,"Jl. Pekapuran A No.35, Sungai Baru, Kec. Banjarmasin Tengah, Kota Banjarmasin, 70234","-3,324926","114,599312",Rp.10.000,Pukul 17.30 – 22.00
+3,Kota Banjarmasin,Pasar Terapung Kuin,Wisata Bersejarah,"Kuin Utara, Kec. Banjarmasin Utara, Kota Banjarmasin, 70127","-3,293467","114,572516",Gratis,Pukul 05.30 – 07.00
+4,Kota Banjarmasin,Hutan Kota RTH Kamboja,Wisata Alam,"Jl. Anang Adenansi, Kertak Baru Ulu, Kec. Banjarmasin Tengah, Kota Banjarmasin, 70231","-3,322106","114,587209",Gratis,Pukul 06.00 – 22.00
+5,Kota Banjarmasin,Menara Pandang Banjarmasin,Wisata Hiburan,"Jl. Kapten Piere Tendean No.07, Gadang, Kec. Banjarmasin Tengah, Kota Banjarmasin, 70123","-3,316989","114,593123",Gratis,"• Senin – Jumat: 10.00 – 21.00 WITA
+• Sabtu: 10.00 – 22.00 WITA
+• Minggu: 08.00 – 21.00 WITA"
+6,Kota Banjarmasin,Patung Bekantan Siring,Wisata Hiburan,"Sungai Baru, Kec. Banjarmasin Tengah, Kota Banjarmasin","-3,321817","114,594482",Gratis,Buka 24/jam
+7,Kota Banjarmasin,Siring Nol Kilometer Banjarmasin,Wisata Hiburan,"Jl. Jend Sudirman, Antasan Besar, Kec. Banjarmasin Tengah, Kota Banjarmasin, 70123","-3,315036","114,592649",Gratis,Buka 24/jam
+8,Kota Banjarmasin,Trans Studio Mini Duta Mall,Wisata Hiburan,"Melayu, Kec. Banjarmasin Tengah, Kota Banjarmasin, 70122","-3,323945","114,602607",Rp.80.000,Pukul 10:00 – 22:00 
+9,Kota Banjarmasin,Museum Wasaka,Wisata Edukasi,"Jl. Kampung Kenanga, Sungai Jingah, Kec. Banjarmasin Utara, Kota Banjarmasin, 70122","-3,303833956","114,609056",Gratis,"• Senin: Tutup (kebijakan baru berlaku sejak 20 Juli 2026)
+•  Selasa - Kamis: 09.00 – 12.00 WITA
+• Jumat: 09.00 – 11.00 WITA
+• Sabtu – Minggu: 09.00 – 12.30 WITA
+• Senin & Hari Libur Nasional: Tutup"
+10,Kota Banjarmasin,Masjid Bersejarah Sultan Suriansyah,Wisata Religi,"Jl. Kuin Utara, Kuin Utara, Kec. Banjarmasin Utara, Kota Banjarmasin, Kalimantan Selatan 70127","-3,294353538","114,5761903",Gratis,Pukul 08.00 – 17.00
+11,Kota Banjarmasin,Kawasan Cagar Budaya Rumah Lanting,Wisata Edukasi,"Seberang Mesjid, Kec. Banjarmasin Tengah, Kota Banjarmasin, 70123","-3,309431","114,595179",Gratis,Buka 24/jam
+12,Kota Banjarmasin,Kampung Arab dan Rumah Adat Banjar Sungai Kuin,Wisata Edukasi,"Kampung Arab, Ps. Lama, Kec. Banjarmasin Tengah, Kota Banjarmasin, 70123","-3,305399","114,591864",Gratis,"• Kawasan Umum: Buka 24/jam 
+• Wisata Kuliner Kampung Arab:  Jumat pukul 14.00 – 18.30 WITA."
+13,Kota Banjarbaru,Danau Seran,Wisata Alam,"Jl. Danau Seran, Guntungmanggis, Kec. Landasan Ulin, Kota Banjar Baru, Kalimantan Selatan 70721","-3,488563199","114,7912847",Rp5.000,Pukul 09.00–17.00
+14,Kota Banjarbaru,Hutan Pinus Mentaos,Wisata Alam,"Jl. P. Suriansyah Ujung No.Kelurahan, Loktabat Utara, Kec. Banjarbaru Utara, Kota Banjar Baru, Kalimantan Selatan 70711","-3,434343792","114,8335837",Rp2.000 – Rp20.000,Pukul 08.00–18.00
+15,Kota Banjarbaru,Kebun Raya Banua,Wisata Alam,"GR68+3JH, Jl. Dharma Praja, Palam, Kec. Cemp., Kota Banjar Baru, Kalimantan Selatan 70732","-3,489529355","114,8166375",Rp4.000 – Rp7.000,Pukul 08.00–18.00
+16,Kota Banjarbaru,Amanah Borneo Park,Wisata Hiburan,"Jalan Taruna Bhakti, RT.12/RW.04, Palam, Kec. Cemp., Kota Banjar Baru, Kalimantan Selatan 70731","-3,49521601","114,8089024",Rp30.000 – Rp85.000,Pukul 09.00–17.00
+17,Kota Banjarbaru,Alaska Park Banjarbaru,Wisata Hiburan,"Jl. Sungai Abit, RT.27/RW.09, Cempaka, Kec. Cemp., Kota Banjar Baru, Kalimantan Selatan 70731","-3,531949557","114,8914601",Rp30.000 – Rp40.000,Pukul 09.00–17.00
+18,Kota Banjarbaru,Kastel D Legenda,Wisata Hiburan,"Cempaka, Banjarbaru City, South Kalimantan 70733","-3,530020984","114,8863306",Rp10.000 – Rp20.000,"• Senin – Jumat (Weekday): Pukul 08.30 – 17.30 WITA
+• Sabtu – Minggu / Hari Libur (Weekend): Pukul 08.00 – 17.30 WITA"
+19,Kota Banjarbaru,Taman Van Der Pijl,Wisata Hiburan,"HR4J+WGJ, Unnamed Road, Loktabat Utara, Kec. Banjarbaru Utara, Kota Banjar Baru, Kalimantan Selatan 70714","-3,442404569","114,8312193",Gratis,Pukul 08.00 – 22.00
+20,Kota Banjarbaru,Alun Alun Lapangan Murjani,Wisata Hiburan,"Lapangan Murdjani, Loktabat Utara, Kec. Banjarbaru Utara, Kota Banjar Baru, Kalimantan Selatan 70714","-3,440525645","114,8309664",Gratis,Buka 24/jam
+21,Kota Banjarbaru,Museum Lambung Mangkurat,Wisata Edukasi,"Jl. A. Yani No.KM.36, Loktabat Utara, Kec. Banjarbaru Utara, Kota Banjar Baru, Kalimantan Selatan 70714","-3,442248854","114,8381862",Rp3.000 – Rp10.000,"• Senin: Tutup (kebijakan baru berlaku sejak 20 Juli 2026)
+• Selasa – Kamis: 08.00 – 16.00 WITA
+• Jumat: 08.00 – 11.00 WITA dan 14.00 – 16.00 WITA
+• Sabtu – Minggu: 09.00 – 13.00 WITA"
+22,Kota Banjarbaru,Bukit Kiram Park,Wisata Alam,"CVXX+272, Kiram, Kec. Karang Intan, Kabupaten Banjar, Kalimantan Selatan 70852","-3,55227994","114,898083",Rp5.000 – Rp10.000,Pukul 06.00 – 17.00
+23,Kota Banjarbaru,Kampung Purun,Wisata Edukasi,"FQWP+M8G, Palam, Kec. Cemp., Kota Banjar Baru, Kalimantan Selatan 70732","-3,503263978","114,7858372",Rp.5.000,"• Hari Buka: Selasa – Minggu Pukul 09.30 – 17.00 WITA
+• Hari Tutup: Khusus Hari Jumat tutup"
+24,Kabupaten Banjar,Air Terjun Janda Beranak Tiga Desa Kiram,Wisata Alam,"FWCF+82P, Unnamed Road, Cempaka, Kec. Cemp., Kota Banjar Baru, Kalimantan Selatan 70661","-3,529123883","114,9225778",Rp15.000,Pukul 08.00 – 16.00
+25,Kabupaten Banjar,Taman Hutan Raya Sultan Adam Mandiangin,Wisata Alam,"Cempaka, Mandi Angin Barat, Kec. Karang Intan, Kabupaten Banjar, Kalimantan Selatan 70661","-3,51861329","114,951543",Rp8.000 – Rp10.000,Pukul 08.00 – 16.00
+26,Kabupaten Banjar,Taman Wisata Waterboom Pesona Modern,Wisata Hiburan,"Jl. A. Yani Km. 11, Ps. Kemis, Kec. Kertak Hanyar, Kota Banjarmasin, 70654","-3,388162","114,649728",Rp50.000 - Rp70.000,"• Senin – Kamis: 10.00 – 18.00 WITA
+• Jumat: 14.00 – 18.00 WITA
+• Sabtu, Minggu, & Tanggal Merah: 09.00 – 18.00 WITA"
+27,Kabupaten Banjar,Pasar Terapung Lok Baintan,Wisata Bersejarah,"Jalan Sungai Martapura Jl. Sungai Tandipah, Sungai Tandipah, Kec. Sungai Tabuk, Kabupaten Banjar, Kalimantan Selatan 70653","-3,291050479","114,6607062",Gratis,Pukul 05.30 – 09.00
+28,Kabupaten Banjar,Bukit Matang Kaladan,Wisata Alam,"Aranio, Banjar Regency, South Kalimantan 70671","-3,525314977","115,0093014",Rp3.000 – Rp10.000,Buka 24/jam
+29,Kabupaten Banjar,Pulau Sirang Riam Kanan,Wisata Alam,"F348+QWJ, Tiwingan Baru, Kec. Aranio, Kabupaten Banjar, Kalimantan Selatan 70671","-3,542844638","115,0672294",Rp400.000 – Rp450.000,Pukul 08.00 – 16.00
+30,Kabupaten Barito Kuala,Pulau Sewangi Pulau Bakut,Wisata Alam,"Marabahan Baru, Kec. Anjir Muara, Kabupaten Barito Kuala, Kalimantan Selatan","-3,214355524","114,55977",Rp10.000 – Rp15.000,"• Senin – Kamis: Pukul 08.00 – 17.00 WITA
+• Jumat: Tutup (Libur)
+• Sabtu – Minggu: Pukul 08.00 – 17.00 WITA"
+31,Kabupaten Barito Kuala,Pulau Kaget ,Wisata Alam,"Aluh Aluh Besar, Kec. Aluh-Aluh, Kabupaten Banjar, Kalimantan Selatan","-3,415638457","114,4998712",Rp25.000 ,Buka 24/jam
+32,Kabupaten Barito Kuala,Pulau Kembang,Wisata Alam,"Tinggiran II, Tamban, Kab. Barito Kuala, Kalimantan Selatan","-3,316667","114,533333",Rp5.000 - Rp7.500,Pukul 08.00 – 16.00
+33,Kabupaten Barito Kuala,Jejangkit Ecopark ,Wisata Hiburan,"Jejangkit Muara, Kec. Jejangkit, Kabupaten Barito Kuala, Kalimantan Selatan 70581","-3,19877354","114,7657769",Rp5.000 – Rp10.000,Pukul 08.00 – 17.00
+34,Kabupaten Barito Kuala,Marabahan Taman Kota,Wisata Hiburan,"2Q98+MMG, Marabahan Kota, Kec. Marabahan, Kabupaten Barito Kuala, Kalimantan Selatan 70513","-2,980545325","114,7666584",Gratis,Buka 24/jam
+35,Kabupaten Tapin,Bukit Manggindang,Wisata Alam,"27RR+2PX, Batu Ampar, Piani, Tapin Regency, South Kalimantan 71191","-2,959009336","115,2916208",Gratis ,Buka 24/jam
+36,Kabupaten Tapin,Air Terjun Lanjung Bapayung,Wisata Alam,"29QJ+PR, Harakit, Piani, Tapin Regency, South Kalimantan 71191","-2,95907363","115,3821585",Gratis,Buka 24/jam
+37,Kabupaten Tapin,Giping Waterfall,Wisata Alam,"3C2V+RJJ, Jl. Kandangan - Batulicin, Batung, Kec. Piani, Kabupaten Tapin, Kalimantan Selatan 71191","-2,945448725","115,4456675",Gratis(?),Buka 24/jam
+38,Kabupaten Tapin,Wisata goa bramban piani tapin,Wisata Alam,"27X3+5JH, Baramban, Piani, Tapin Regency, South Kalimantan 71154","-2,952033748","115,2541143",Rp.5.000,Pukul 08.00 – 17.00
+39,Kabupaten Tapin,Bukit Piani,Wisata Alam,"382F+QF, Pipitak Jaya, Piani, Tapin Regency, South Kalimantan 71191","-2,947564622","115,3237315",Rp.2.500,Buka 24/jam
+40,Kabupaten Hulu Sungai Selatan,"Air Terjun Haratai Loksado",Wisata Alam,"6GFW+W85, Haratai, Kec. Loksado, Kabupaten Hulu Sungai Selatan, Kalimantan Selatan 71282","-2,775022672","115,5458775",Rp5.000 – Rp10.000,Buka 24/jam
+41,Kabupaten Hulu Sungai Selatan,Benteng Madang,Wisata Edukasi,"6869+QC2, Madang, Padang Batung, South Hulu Sungai Regency, South Kalimantan 71281","-2,787942223","115,3184984",Gratis,Buka 24/jam
+42,Kabupaten Hulu Sungai Selatan,Wisata Air Panas Tanuhi,Wisata Hiburan,"6F53+94X, Hulu Banyu, Loksado, South Hulu Sungai Regency, South Kalimantan 71363","-2,791391991","115,4527859",Rp5.000 – Rp15.000,Pukul 08.00 – 17.00
+43,Kabupaten Hulu Sungai Selatan,Riam Hanai Waterfall,Wisata Alam,"5GV4+642, Lok Lahung, Loksado, South Hulu Sungai Regency, South Kalimantan 71282","-2,806772896","115,5052352",Rp.10.000,Buka 24/jam
+44,Kabupaten Hulu Sungai Selatan,Bukit Batu Langara,Wisata Alam,"5CQ9+JP2, Lumpangi, Loksado, South Hulu Sungai Regency, South Kalimantan 71282","-2,810972221","115,4192714",Rp10.000 – Rp20.000,Buka 24/jam
+45,Kabupaten Hulu Sungai Tengah,Goa Limbuhang Haliau,Wisata Alam,"Haliau, Pagat, Batu Benawa, Kabupaten Hulu Sungai Tengah, Kalimntan Selatan, Murung A, Kec. Batu Benawa, Kabupaten Hulu Sungai Tengah, Kalimantan Selatan 71371","-2,637819493","115,428013",Rp10.000 ,Pukul 09.00–17.00
+46,Kabupaten Hulu Sungai Tengah,Riam Bajandik,Wisata Alam,"9C4J+2CW, Jl. H. M. Taher No.RT 01/01, Baru, Batu Benawa, Central Hulu Sungai Regency, South Kalimantan 71371","-2,644584875","115,4301384",Rp3.000 – Rp5.000,Pukul 08.00 – 18.00
+47,Kabupaten Hulu Sungai Tengah,Manggasang,Wisata Alam,"Batu Tunggal, Hantakan, Central Hulu Sungai Regency, South Kalimantan 71371","-2,64123809","115,4493424",Rp10.000 – Rp20.000,Pukul 08.00 – 18.00
+48,Kabupaten Hulu Sungai Utara,Candi Agung,Wisata Edukasi,"Jl. Empu Jatmika, Sungai Malang, Kec. Amuntai Tengah, Kabupaten Hulu Sungai Utara, Kalimantan Selatan 71471","-2,413651517","115,2482903",Rp3.000 – Rp15.000,Buka 24/jam
+49,Kabupaten Hulu Sungai Utara,Danau Biru Tabur Kelua,Wisata Alam,"M839+X95, Jl. Amuntai - Kelua, Tayur, Kec. Amuntai Utara, Kabupaten Hulu Sungai Utara, Kalimantan Selatan 71554","-2,342366511","115,316744",Rp.10.000,Pukul 08.00–17.00
+50,Kabupaten Hulu Sungai Utara,Jasmine Waterboom Amuntai,Wisata Hiburan,"H7J2+447, Paliwara, Amuntai Tengah, North Hulu Sungai Regency, South Kalimantan 71418","-2,419692219","115,2503123",Rp.30.000,Setiap Senin 24 jam
+51,Kabupaten Balangan,Taman Hijau Balangan,Wisata Alam,"JFX9+W8V, Margo Mulyo, Paringin Selatan, Balangan Regency, South Kalimantan 71662","-2,349850582","115,4682455",Rp5.000 – Rp10.000,Buka 24/jam
+52,Kabupaten Balangan,Wisata Sungai Maranting,Wisata Alam,"HJ34+324, Sungsum, Kec. Tebing Tinggi, Kabupaten Balangan, Kalimantan Selatan 71664","-2,446768064","115,6047686",Rp5.000 – Rp15.000,Buka 24/jam
+53,Kabupaten Balangan,Air Terjun Tayak,Wisata Alam,"Uren, Kec. Halong, Kabupaten Balangan, Kalimantan Selatan 71666","-2,330262618","115,7665266",Rp.7.000,Buka 24/jam
+54,Kabupaten Balangan,Puncak Hauk,Wisata Alam,"GM4H+C38, Dayak Pitap, Kec. Tebing Tinggi, Kabupaten Balangan, Kalimantan Selatan 71664","-2,495606862","115,6775591",Rp.25.000,Buka 24/jam
+55,Kabupaten Tabalong,Riam Kinarum,Wisata Alam,"XJ5M+98X, jl, Kinarum, Kec. Upau, Kinarum, Kalimantan Selatan 71575","-2,041418662","115,6333968",Rp2.000 – Rp20.000,Buka 24/jam
+56,Kabupaten Tabalong,Kawasan Wisata Liang Tapah,Wisata Alam,"Garagata, Kec. Jaro, Kabupaten Tabalong, Kalimantan Selatan 71574","-1,812120093","115,626539",Rp10.000 – Rp15.000,Pukul 08.30 – 17.30
+57,Kabupaten Tabalong,Taman Bunga Poska,Wisata Alam,"Jalan Desa Pematang RT O7, Pematang, Kec. Banua Lawas, Kabupaten Tabalong, Kalimantan Selatan 71553","-2,339807498","115,3009533",Rp5.000 – Rp15.000,Pukul 06.00–18.00
+58,Kabupaten Tabalong,Danau Tanjung Puri Indah,Wisata Alam,"VFXG+7XF, Unnamed Road, Kasiau, Kec. Murung Pudak, Kabupaten Tabalong, Kalimantan Selatan 71571","-2,101658574","115,4774037",Gratis,Pukul 09.00 – 18.00
+59,Kabupaten Tabalong,Wisata Puncak Karamo,Wisata Alam,"4M66+FCC, Teratau, Kec. Jaro, Kabupaten Tabalong, Kalimantan Selatan 71573","-1,888629984","115,6610248",Rp5.000 – Rp15.000,Pukul 08.00 – 17.00
+60,Kabupaten Tanah Laut,Pantai Takisung,Wisata Alam,"Takisung, Kabupaten Tanah Laut, Kalimantan Selatan","-3,864781383","114,6107622",Rp5.000 – Rp10.000,Buka 24/jam
+61,Kabupaten Tanah Laut,Pantai Batakan Baru,Wisata Alam,"Jl. Pariwisata, Batakan, Kec. Panyipatan, Kabupaten Tanah Laut, Kalimantan Selatan 70871","-4,084122782","114,6287795",Rp10.000,Buka 24/jam
+62,Kabupaten Tanah Laut,Bukit Rimpi,Wisata Alam,"Tampang Pelaihari Kabupaten Tanah Laut, GMK barat, Tampang, Kec. Pelaihari, Kabupaten Tanah Laut, Kalimantan Selatan 70815","-3,846275198","114,7916625",Rp5.000 – Rp15.000,Buka 24/jam
+63,Kabupaten Tanah Laut,Pantai Swarangan,Wisata Alam,"Swarangan, Kabupaten Tanah Laut, Kalimantan Selatan 70881","-4,039373102","114,9570217",Gratis,Buka 24/jam
+64,Kabupaten Tanah Laut,Pantai Turki,Wisata Alam,"XX77+GP Swarangan, Kabupaten Tanah Laut, Kalimantan Selatan","-4,03599776","114,964341",Rp5.000 – Rp10.000,Buka 24/jam
+65,Kabupaten Tanah Laut,Bukit Birah,Wisata Alam,"Kandangan Lama, Batakan, Kec. Panyipatan, Kabupaten Tanah Laut, Kalimantan Selatan 70871","-4,037560592","114,673556",Rp15.000 – Rp20.000,Buka 24/jam
+66,Kabupaten Tanah Laut,Air Terjun Bajuin,Wisata Alam,"Damar Lima, Unnamed Road, Sungai Bakar, Kec. Batu Ampar, Kabupaten Tanah Laut, Kalimantan Selatan 70882","-3,771871154","114,874591",Rp10.000,Pukul 07.00 – 17.00
+67,Kabupaten Tanah Laut,Taman Labirin Pelaihari,Wisata Alam,"8P4M+X9H, Sungai Jelai, Kec. Tambang Ulang, Kabupaten Tanah Laut, Kalimantan Selatan 70854","-3,692277626","114,7335",Rp2.000,Pukul 08.00 – 17.00
+68,Kabupaten Tanah Laut,RTH Kijang Mas Pelaihari,Wisata Alam,"5QXQ+GQ2, Angsau, Kec. Pelaihari, Kabupaten Tanah Laut, Kalimantan Selatan 70814","-3,800736879","114,7893318",Gratis,Buka 24/jam
+69,Kabupaten Tanah Bumbu,Pantai Angsana,Wisata Alam,"Kec. Angsana, Kabupaten Tanah Bumbu, Kalimantan Selatan","-3,770734019","115,5950736",Gratis,Buka 24/jam
+70,Kabupaten Tanah Bumbu,Gua Liang Bangkai,Wisata Alam,"QQXW+C8H, Dukuh Rejo, Kec. Mantewe, Kabupaten Tanah Bumbu, Kalimantan Selatan 72211","-3,2013532","115,795867",Rp5.000 – Rp8.000,Pukul 06.00 – 18.00
+71,Kabupaten Tanah Bumbu,Pantai Pagatan,Wisata Alam,"Sei Lembu, Kec. Kusan Hilir, Kabupaten Tanah Bumbu, Kalimantan Selatan 72273","-3,615555613","115,899944",Gratis,Buka 24/jam
+72,Kabupaten Tanah Bumbu,Pantai Rindu Alam,Wisata Alam,"9RGX+49V, Jl. Batulicin - Pelaihari, Betung, Kec. Kusan Hilir, Kabupaten Tanah Bumbu, Kalimantan Selatan 72274","-3,625878334","115,8482571",Rp5.000 – Rp7.000,Pukul 07.00 – 22.00
+73,Kabupaten Tanah Bumbu,Taman Edukasi Batulicin,Wisata Hiburan,"H292+FVW Pelabuhan Samudra Batulicin, Sejahtera, Kec. Simpang Empat, Kabupaten Tanah Bumbu, Kalimantan Selatan 72273","-3,431059724","116,0021402",Gratis,Buka 24/jam
+74,Kabupaten Tanah Bumbu,Batulicin Water Park,Wisata Hiburan,"J236+33V, Gn. Antasari, Kec. Simpang Empat, Kabupaten Tanah Bumbu, Kalimantan Selatan 72215","-3,397158497","116,0102153",Rp22.000 – Rp33.000,Pukul 09.00 – 17.00
+75,Kabupaten Tanah Bumbu,Situs Makam Raja Pagatan,Wisata Bersejarah,"9WVQ+3CJ, Kp. Baru, Kec. Kusan Hilir, Kabupaten Tanah Bumbu, Kalimantan Selatan 72273","-3,607657845","115,9384016",Gratis,Buka 24/jam
+76,Kabupaten Kotabaru,Pantai Teluk Tamiang,Wisata Alam,"Tlk. Tamiang, Kec. Pulau Laut Tj. Selayar, Kab. Kotabaru, Kalimantan Selatan 72153","-4,046772829","116,0506231",Rp10.000 – Rp20.000,Buka 24/jam
+77,Kabupaten Kotabaru,Pulau Samber Gelap,Wisata Alam,"Pulau Samber Gelap, Pulau Sebuku, Kabupaten Kotabaru, Kalimantan Selatan","-3,658865963","116,6045499",Rp750.000 – Rp1.550.000,Buka 24/jam
+78,Kabupaten Kotabaru,Pantai Gedambaan Sarang Tiung,Wisata Alam,"Gedambaan, Kec. Pulau Laut Utara, Kab. Kotabaru, Kalimantan Selatan 72114","-3,292459029","116,2671709",Rp14.000,Pukul 08.00 – 22.00
+79,Kabupaten Kotabaru,Ekowisata Hutan Meranti,Wisata Alam,"Sebelimbingan, Kec. Pulau Laut Utara, Kab. Kotabaru, Kalimantan Selatan 72114","-3,332032683","116,1888927",Rp10.000,Pukul 08:00 – 17:00
+80,Kabupaten Kotabaru,Goa Lowo,Wisata Alam,"RX3G+P82, Tegal Rejo, Kec. Kelumpang Hilir, Kab. Kotabaru, Kalimantan Selatan 72211","-3,155604551","115,982239",Rp10.000 ,Pukul 08.00 – 17.00

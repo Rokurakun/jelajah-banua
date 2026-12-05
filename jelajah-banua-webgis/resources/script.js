@@ -1,0 +1,1655 @@
+window.addEventListener('load', function () {
+    if (typeof map === 'undefined') return;
+
+    const view = map.getView();
+    const isMobile = () => window.innerWidth <= 640;
+    const isCompact = () => window.innerWidth <= 1060 || window.innerHeight <= 520;
+    const stripTags = s => String(s || '').replace(/<[^>]*>/g, '').trim();
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+
+    // ===== TEMA TERANG / GELAP =====
+    const th = () => document.documentElement.dataset.theme === 'light'
+        ? {
+            cyan: '#0e7490', cyanFill: 'rgba(14,116,144,0.12)', cyanFill2: 'rgba(14,116,144,0.22)',
+            veil: 'rgba(229,233,239,0.72)', wall: '#94a3b8', shadow: 'rgba(15,23,42,0.22)',
+            borderStroke: 'rgba(15,23,42,0.45)', roadCasing: '#cbd5e1', roadCore: '#94a3b8'
+        }
+        : {
+            cyan: '#00e5ff', cyanFill: 'rgba(0,229,255,0.10)', cyanFill2: 'rgba(0,229,255,0.25)',
+            veil: 'rgba(9,13,22,0.72)', wall: '#0f3a4a', shadow: 'rgba(0,229,255,0.16)',
+            borderStroke: 'rgba(255,255,255,0.35)', roadCasing: '#060911', roadCore: '#26354d'
+        };
+
+    (function rm(coll) {
+        coll.getArray().slice().forEach(function (l) {
+            if (l.getLayers) rm(l.getLayers());
+            else if (l instanceof ol.layer.Tile) coll.remove(l);
+        });
+    })(map.getLayers());
+
+    // 1. DETEKSI LAYER
+    let boundaryLayer = null, wisataLayer = null, penginapanLayer = null;
+    map.getLayers().forEach(function (lyr) {
+        const t = stripTags(lyr.get('title')).toLowerCase();
+        if (t.includes('batas') || t.includes('kabupaten')) boundaryLayer = lyr;
+        else if (t.includes('wisata')) wisataLayer = lyr;
+        else if (t.includes('penginapan')) penginapanLayer = lyr;
+    });
+    if (!boundaryLayer || !wisataLayer || !penginapanLayer) {
+        console.warn('Layer batas/wisata/penginapan belum terdeteksi', boundaryLayer, wisataLayer, penginapanLayer);
+        return;
+    }
+
+    [boundaryLayer, wisataLayer, penginapanLayer].forEach(l => l.set('interactive', false));
+
+    function srcOf(l) { const s = l.getSource(); return s.getSource ? s.getSource() : s; }
+
+    // ===== ROTASI KAMERA =====
+    function upDelta(d) {
+        const r = view.getRotation() || 0;
+        return [-d * Math.sin(r), d * Math.cos(r)];
+    }
+    function upPoint(c, d) { const u = upDelta(d); return [c[0] + u[0], c[1] + u[1]]; }
+    function spinPt(p, c) {
+        const r = view.getRotation() || 0, s = Math.sin(r), k = Math.cos(r), dx = p[0] - c[0], dy = p[1] - c[1];
+        return [c[0] + dx * k - dy * s, c[1] + dx * s + dy * k];
+    }
+    function spinAbout(g, c) { const r = view.getRotation() || 0; if (r) g.rotate(r, c); return g; }
+
+    wisataLayer.setZIndex(100);
+    penginapanLayer.setZIndex(100);
+
+    const wisataFeats = srcOf(wisataLayer).getFeatures();
+    const inapFeats = srcOf(penginapanLayer).getFeatures();
+
+    // 1B. DARATAN & BATAS WILAYAH KALIMANTAN SELATAN
+    const kalselExtent = ol.extent.createEmpty();
+    srcOf(boundaryLayer).getFeatures().forEach(f => ol.extent.extend(kalselExtent, f.getGeometry().getExtent()));
+
+    const landShadowLayer = new ol.layer.Vector({
+        source: srcOf(boundaryLayer),
+        map: map,
+        zIndex: 5,
+        style: () => {
+            const tiltBoost = 1 + (currentTiltDeg / 46) * 2.2;
+            return new ol.style.Style({
+                geometry: f => {
+                    const g = f.getGeometry().clone();
+                    const u = upDelta(-view.getResolution() * 8 * tiltBoost); g.translate(u[0], u[1]);
+                    return g;
+                },
+                fill: new ol.style.Fill({ color: th().shadow })
+            });
+        }
+    });
+
+    const origBoundaryStyle = boundaryLayer.getStyle();
+    const fallbackPalette = [
+        '#164e63', '#1e3a8a', '#312e81', '#4c1d95', '#701a75', '#831843',
+        '#7f1d1d', '#7c2d12', '#713f12', '#365314', '#14532d', '#134e4a', '#1e293b'
+    ];
+    boundaryLayer.setZIndex(10);
+    boundaryLayer.setOpacity(1);
+    boundaryLayer.setStyle(function (f, res) {
+        const raw = typeof origBoundaryStyle === 'function' ? origBoundaryStyle(f, res) : origBoundaryStyle;
+        const arr = [].concat(raw).filter(Boolean);
+        if (arr.length) {
+            return arr.map(s => {
+                const c = s.clone();
+                if (c.getStroke()) {
+                    c.getStroke().setColor(th().borderStroke);
+                    c.getStroke().setWidth(1.5);
+                } else {
+                    c.setStroke(new ol.style.Stroke({ color: th().borderStroke, width: 1.5 }));
+                }
+                return c;
+            });
+        }
+        const name = String(f.get('WADMKK') || f.get('NAMOBJ') || '');
+        const idx = Math.abs(name.split('').reduce((a, b) => a + b.charCodeAt(0), 0)) % fallbackPalette.length;
+        return new ol.style.Style({
+            fill: new ol.style.Fill({ color: fallbackPalette[idx] }),
+            stroke: new ol.style.Stroke({ color: th().borderStroke, width: 1.5 })
+        });
+    });
+
+    const panMargin = Math.max(ol.extent.getWidth(kalselExtent), ol.extent.getHeight(kalselExtent)) * 0.45;
+    const boundedExtent = ol.extent.buffer(kalselExtent, panMargin);
+    view.on('change:center', function () {
+        const c = view.getCenter();
+        if (!c || ol.extent.containsCoordinate(boundedExtent, c)) return;
+        const clamped = [
+            Math.max(boundedExtent[0], Math.min(boundedExtent[2], c[0])),
+            Math.max(boundedExtent[1], Math.min(boundedExtent[3], c[1]))
+        ];
+        if (clamped[0] !== c[0] || clamped[1] !== c[1]) view.setCenter(clamped);
+    });
+
+    const initialCenter = view.getCenter();
+    const initialZoom = view.getZoom();
+
+    // 1C. ENGINE KAMERA 2.5D DYNAMIC TILT
+    const mapEl = map.getTargetElement();
+    const layersEl = mapEl ? mapEl.querySelector('.ol-layers') : null;
+    if (mapEl) {
+        mapEl.style.perspective = '1200px';
+        mapEl.style.overflow = 'hidden';
+    }
+    if (layersEl) {
+        layersEl.style.transformOrigin = '50% 68%';
+        layersEl.style.transition = 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)';
+        layersEl.style.willChange = 'transform';
+    }
+
+    const POINT_ZOOM = 14.0;
+    const MULTI_ZOOM = 14.6;
+
+    let currentTiltDeg = 0;
+    const tiltUnflatten = () => 1 / Math.max(0.55, Math.cos((currentTiltDeg * Math.PI) / 180));
+
+    function tiltParams(z) {
+        const t = Math.max(0, Math.min(1, (z - 9.6) / 3.9));
+        const e = t * t * (3 - 2 * t);
+        const deg = e * 42;
+        return { deg: deg, k: 1 + e * 0.32, c: Math.cos(deg * Math.PI / 180), ty: e * -0.04 };
+    }
+
+    function updateCameraTilt() {
+        const tp = tiltParams(view.getZoom() || initialZoom);
+        currentTiltDeg = tp.deg;
+        if (layersEl) {
+            layersEl.style.transform = tp.deg > 0.2
+                ? 'matrix(' + tp.k.toFixed(4) + ',0,0,' + (tp.k * tp.c).toFixed(4) + ',0,' + (tp.ty * layersEl.offsetHeight).toFixed(1) + ')'
+                : 'none';
+        }
+        landShadowLayer.changed();
+        buildingLayer.changed();
+        wisataLayer.changed();
+        penginapanLayer.changed();
+    }
+    view.on('change:resolution', updateCameraTilt);
+
+    function unflatStyles(raw) {
+        const uf = tiltUnflatten();
+        if (uf <= 1.02) return raw;
+        const fix = o => {
+            if (!o || !o.setScale) return;
+            const cur = o.getScale();
+            const sx = Array.isArray(cur) ? cur[0] : (cur || 1);
+            const sy = Array.isArray(cur) ? cur[1] : (cur || 1);
+            o.setScale([sx, sy * uf]);
+        };
+        return [].concat(raw).filter(Boolean).map(s => {
+            const c = s.clone();
+            fix(c.getImage && c.getImage());
+            fix(c.getText && c.getText());
+            return c;
+        });
+    }
+
+    function screenToLocal(px) {
+        if (!layersEl) return px;
+        const tf = window.getComputedStyle(layersEl).transform;
+        if (!tf || tf === 'none') return px;
+        const m = new DOMMatrix(tf);
+        const ox = layersEl.offsetWidth * 0.5, oy = layersEl.offsetHeight * 0.68;
+        const sx = px[0] - ox - m.e, sy = px[1] - oy - m.f;
+        const det = m.a * m.d - m.b * m.c;
+        if (Math.abs(det) < 1e-6) return px;
+        return [ox + (m.d * sx - m.c * sy) / det, oy + (m.a * sy - m.b * sx) / det];
+    }
+
+    const origGetEventPixel = map.getEventPixel.bind(map);
+    map.getEventPixel = evt => screenToLocal(origGetEventPixel(evt));
+
+    function fitTilted(ext, o) {
+        const pad = o.padding, size = map.getSize();
+        const aw = Math.max(60, size[0] - pad[1] - pad[3]);
+        const ah = Math.max(60, size[1] - pad[0] - pad[2]);
+        const ew = ext[2] - ext[0], eh = ext[3] - ext[1];
+        const rr = view.getRotation() || 0, rc = Math.abs(Math.cos(rr)), rs = Math.abs(Math.sin(rr));
+        const w = ew * rc + eh * rs, h = ew * rs + eh * rc;
+        const maxZ = Math.min(o.maxZoom == null ? 20 : o.maxZoom, view.getMaxZoom());
+        const fits = z => {
+            const res = view.getResolutionForZoom(z), tp = tiltParams(z);
+            return (w / res) * tp.k <= aw && (h / res) * tp.k * tp.c <= ah;
+        };
+        let z = maxZ;
+        if (!fits(z)) {
+            let lo = 0, hi = maxZ;
+            for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
+            z = lo;
+        }
+        const res = view.getResolutionForZoom(z), tp = tiltParams(z);
+        const W = size[0], H = size[1], ox = W * 0.5, oy = H * 0.68;
+        const tx = pad[3] + aw / 2, ty = pad[0] + ah / 2;
+        const lx = ox + (tx - ox) / tp.k;
+        const ly = oy + (ty - oy - tp.ty * H) / (tp.k * tp.c);
+        const ce = [(ext[0] + ext[2]) / 2, (ext[1] + ext[3]) / 2];
+        view.animate({
+            center: (function () {
+                const dx = lx - W / 2, dy = ly - H / 2, r = view.getRotation() || 0, cs = Math.cos(r), sn = Math.sin(r);
+                return [ce[0] - res * (dx * cs + dy * sn), ce[1] - res * (dx * sn - dy * cs)];
+            })(),
+            resolution: res,
+            duration: o.duration || 0
+        });
+    }
+
+    // 2. STATE & HELPER DATA
+    const state = { region: 'ALL', cat: 'ALL', q: '' };
+    let selected = null;
+
+    const catOf = f => String(f.get('kategori') || '').trim();
+
+    function pick(f, re) {
+        const keys = Object.keys(f.getProperties());
+        for (let i = 0; i < keys.length; i++) {
+            const k = keys[i];
+            if (k === 'geometry' || !re.test(k)) continue;
+            const v = f.get(k);
+            if (v !== null && v !== undefined && String(v).trim() !== '') return v;
+        }
+        return '';
+    }
+
+    function fmtHtm(v) {
+        if (v === '') return '';
+        const s = String(v).trim();
+        if (/^\d+$/.test(s)) return +s === 0 ? 'Gratis' : 'Rp' + (+s).toLocaleString('id-ID');
+        return s;
+    }
+
+    function stars(v) {
+        const n = parseFloat(v);
+        if (isNaN(n) || n < 1 || n > 5) return esc(v);
+        return '★'.repeat(Math.round(n));
+    }
+
+    const regionFeats = {};
+    srcOf(boundaryLayer).getFeatures().forEach(function (f) {
+        const n = f.get('WADMKK') || f.get('NAMOBJ');
+        if (n) (regionFeats[n] = regionFeats[n] || []).push(f);
+    });
+    const regionNames = Object.keys(regionFeats).sort();
+
+    const regionOf = new Map();
+    wisataFeats.concat(inapFeats).forEach(function (f) {
+        const c = f.getGeometry().getCoordinates();
+        const hit = regionNames.find(n => regionFeats[n].some(r => r.getGeometry().intersectsCoordinate(c)));
+        regionOf.set(f, hit || null);
+    });
+    const inRegion = (f, name) => name === 'ALL' || regionOf.get(f) === name;
+
+    // 2B. BANGUNAN 2.5D DI ATAS DARATAN PETA (DI BAWAH IKON PIN ASLI)
+    const B_MIN_ZOOM = 14;
+    const BH = { inap: 27, religi: 26, budaya: 17, wisata: 18 };
+    const ICON_FLOAT = 12;
+
+    const bTypeOf = (f, kind) => {
+        if (kind === 'inap') return 'inap';
+        const cl = catOf(f).toLowerCase();
+        if (/alam/.test(cl)) return null;
+        return /religi|masjid|makam|gereja|pura/.test(cl) ? 'religi'
+            : /sejarah|budaya|museum|pasar|kampung/.test(cl) ? 'budaya'
+            : 'wisata';
+    };
+    function bScale(res) {
+        const z = view.getZoom() || 0;
+        const d = Math.max(0, z - B_MIN_ZOOM);
+        const grow = Math.min(1, 0.5 + d);
+        const px = Math.min(1.7, 1.0 + d * 0.35);
+        return res * px * grow / tiltParams(z).k;
+    }
+    function liftFor(bt, res) {
+        const z = view.getZoom() || 0;
+        if (!bt || z < B_MIN_ZOOM) return 0;
+        const k = tiltParams(z).k;
+        return (BH[bt] * bScale(res) + ICON_FLOAT * res / k) * tiltUnflatten();
+    }
+
+    const bTypeAt = new Map();
+    const buildingFeats = [];
+    wisataFeats.forEach(f => {
+        const bType = bTypeOf(f, 'wisata');
+        if (!bType) return;
+        const c = f.getGeometry().getCoordinates();
+        bTypeAt.set('w' + c.join(','), bType);
+        buildingFeats.push(new ol.Feature({ geometry: new ol.geom.Point(c), bType, src: f }));
+    });
+    inapFeats.forEach(f => bTypeAt.set('i' + f.getGeometry().getCoordinates().join(','), 'inap'));
+    inapFeats.forEach(f => {
+        buildingFeats.push(new ol.Feature({
+            geometry: new ol.geom.Point(f.getGeometry().getCoordinates()),
+            bType: 'inap',
+            src: f
+        }));
+    });
+
+    const isoPoly = pts => new ol.geom.Polygon([[...pts, pts[0]]]);
+    function isoBox(cx, cy, z0, w, d, h) {
+        const kx = w * 0.866, ky = w * 0.5;
+        const lx = d * 0.866, ly = d * 0.5;
+        const B = [cx, cy + z0];
+        const L = [cx - lx, cy + ly + z0];
+        const R = [cx + kx, cy + ky + z0];
+        const T = [cx + kx - lx, cy + ky + ly + z0];
+        const Bh = [B[0], B[1] + h], Lh = [L[0], L[1] + h], Rh = [R[0], R[1] + h], Th = [T[0], T[1] + h];
+        return {
+            shadow: isoPoly([[B[0] + h * 0.6, B[1] - h * 0.2], [R[0] + h * 0.7, R[1] - h * 0.2], [T[0] + h * 0.5, T[1] - h * 0.1], R, B]),
+            left:   isoPoly([B, L, Lh, Bh]),
+            right:  isoPoly([B, R, Rh, Bh]),
+            top:    isoPoly([Bh, Lh, Th, Rh]),
+            pts:    { B, L, R, T, Bh, Lh, Rh, Th, cx, cy, z0, h, w, d }
+        };
+    }
+
+    const buildingLayer = new ol.layer.Vector({
+        source: new ol.source.Vector({ features: buildingFeats }),
+        map: map,
+        zIndex: 16,
+        renderOrder: function (a, b) {
+            const r = view.getRotation() || 0, ux = -Math.sin(r), uy = Math.cos(r);
+            const ca = a.getGeometry().getCoordinates(), cb = b.getGeometry().getCoordinates();
+            return (cb[0] * ux + cb[1] * uy) - (ca[0] * ux + ca[1] * uy);
+        },
+        style: function (f, res) {
+            const z = view.getZoom() || 0;
+            if (z < B_MIN_ZOOM) return null;
+            const sf = f.get('src');
+            if (f.get('bType') === 'inap') {
+                if (!penginapanLayer.getVisible()) return null;
+            } else if (!wisataLayer.getVisible() || (sf && state.cat !== 'ALL' && catOf(sf) !== state.cat)) return null;
+
+            const S = bScale(res);
+            const uf = tiltUnflatten();
+            const isLight = document.documentElement.dataset.theme === 'light';
+            const type = f.get('bType');
+            const [cx, cy] = f.getGeometry().getCoordinates();
+
+            const MAIN = { inap: [14, 11], religi: [16, 16], budaya: [16, 13], wisata: [17, 13] }[type];
+            const sx = -(MAIN[0] - MAIN[1]) * 0.433, sy = -(MAIN[0] + MAIN[1]) * 0.25;
+            const box = (ox, oy, z0, w, d, h) => isoBox(
+                cx + (ox + sx) * S, cy + (oy + sy) * S, z0 * S * uf, w * S, d * S, h * S * uf
+            );
+
+            const wallL = isLight ? '#e2e8f0' : '#1e293b';
+            const wallR = isLight ? '#cbd5e1' : '#0f172a';
+            const edge  = isLight ? '#475569' : '#334155';
+            const shd   = isLight ? 'rgba(15,23,42,0.22)' : 'rgba(0,0,0,0.55)';
+            const cyan  = isLight ? '#0e7490' : '#00e5ff';
+            const cyanF = isLight ? '#67e8f9' : '#155e75';
+            const red   = isLight ? '#e11d48' : '#ff2a5f';
+            const redF  = isLight ? '#fda4af' : '#881337';
+            const gold  = isLight ? '#d97706' : '#f5c542';
+
+            const styles = [];
+            const pushPoly = (geom, fill, stroke, width = 1) => styles.push(new ol.style.Style({
+                geometry: spinAbout(geom, [cx, cy]),
+                fill: fill ? new ol.style.Fill({ color: fill }) : undefined,
+                stroke: stroke ? new ol.style.Stroke({ color: stroke, width }) : undefined
+            }));
+
+            if (type === 'inap') {
+                const base = box(0, 0, 0, 14, 11, 22);
+                const topDeck = box(0.43, 1.75, 22, 10, 8, 5);
+                pushPoly(base.shadow, shd, null);
+                pushPoly(base.left, wallL, edge);
+                pushPoly(base.right, wallR, edge);
+                pushPoly(base.top, redF, red);
+                pushPoly(topDeck.left, wallL, edge);
+                pushPoly(topDeck.right, wallR, edge);
+                pushPoly(topDeck.top, red, gold, 1.2);
+
+                for (let row = 0; row < 3; row++) {
+                    const win = box(3.5, 2, 4 + row * 6, 7, 0.5, 2.5);
+                    pushPoly(win.right, gold, null);
+                }
+            } else if (type === 'religi') {
+                const hall = box(0, 0, 0, 16, 16, 13);
+                pushPoly(hall.shadow, shd, null);
+                pushPoly(hall.left, wallL, edge);
+                pushPoly(hall.right, wallR, edge);
+                pushPoly(hall.top, cyanF, cyan);
+
+                const domeBase = box(0, 4, 13, 8, 8, 4);
+                pushPoly(domeBase.left, wallL, cyan);
+                pushPoly(domeBase.right, wallR, cyan);
+                styles.push(new ol.style.Style({
+                    geometry: new ol.geom.Circle(spinPt([cx, cy + 19 * S * uf], [cx, cy]), 7.5 * S),
+                    fill: new ol.style.Fill({ color: gold }),
+                    stroke: new ol.style.Stroke({ color: cyan, width: 1.2 })
+                }));
+            } else if (type === 'budaya') {
+                const body = box(0, 0, 0, 16, 13, 10);
+                pushPoly(body.shadow, shd, null);
+                pushPoly(body.left, wallL, edge);
+                pushPoly(body.right, wallR, edge);
+
+                const apex1 = [cx, cy + 17 * S * uf];
+                const { Bh, Lh, Rh, Th } = body.pts;
+                pushPoly(isoPoly([Bh, Lh, apex1]), gold, edge);
+                pushPoly(isoPoly([Bh, Rh, apex1]), isLight ? '#b45309' : '#ca8a04', edge);
+                pushPoly(isoPoly([Lh, Th, apex1]), gold, edge);
+                pushPoly(isoPoly([Rh, Th, apex1]), isLight ? '#92400e' : '#a16207', edge);
+            } else {
+                const podium = box(0, 0, 0, 17, 13, 9);
+                const upper  = box(0.86, 2.5, 9, 11, 9, 9);
+                pushPoly(podium.shadow, shd, null);
+                pushPoly(podium.left, wallL, edge);
+                pushPoly(podium.right, wallR, edge);
+                pushPoly(podium.top, cyanF, cyan);
+
+                pushPoly(upper.left, wallL, cyan);
+                pushPoly(upper.right, wallR, cyan);
+                pushPoly(upper.top, cyan, gold, 1.2);
+            }
+
+            return styles;
+        }
+    });
+
+    const origWisataStyle = wisataLayer.getStyle();
+    const origInapStyle = penginapanLayer.getStyle();
+    const CLUSTER_DIST = 38;
+    const CLUSTER_OFF_ZOOM = B_MIN_ZOOM;
+
+    const wisataShown = new ol.source.Vector();
+    const inapShown = new ol.source.Vector({ features: inapFeats.slice() });
+    const wisataCluster = new ol.source.Cluster({ distance: CLUSTER_DIST, source: wisataShown });
+    const inapCluster = new ol.source.Cluster({ distance: CLUSTER_DIST, source: inapShown });
+
+    function applyCatFilter() {
+        wisataShown.clear();
+        wisataShown.addFeatures(wisataFeats.filter(f => state.cat === 'ALL' || catOf(f) === state.cat));
+        buildingLayer.changed();
+    }
+    applyCatFilter();
+    wisataLayer.setSource(wisataCluster);
+    penginapanLayer.setSource(inapCluster);
+    wisataLayer.on('change:visible', () => buildingLayer.changed());
+    penginapanLayer.on('change:visible', () => buildingLayer.changed());
+
+    const bubbleCache = {};
+    function bubble(n, stroke) {
+        const key = n + stroke;
+        return bubbleCache[key] || (bubbleCache[key] = new ol.style.Style({
+            image: new ol.style.Circle({
+                radius: 12 + Math.min(8, Math.floor(n / 3)),
+                fill: new ol.style.Fill({ color: 'rgba(11,15,25,0.92)' }),
+                stroke: new ol.style.Stroke({ color: stroke, width: 3 })
+            }),
+            text: new ol.style.Text({
+                text: String(n),
+                font: '700 12px "Chakra Petch", sans-serif',
+                fill: new ol.style.Fill({ color: '#ffffff' })
+            })
+        }));
+    }
+    function clusterStyleFor(orig, stroke) {
+        const draw = (f, res) => {
+            const raw = typeof orig === 'function' ? orig(f, res) : orig;
+            const uf = tiltUnflatten();
+            if (uf <= 1.02) return raw;
+            return [].concat(raw).filter(Boolean).map(s => {
+                const c = s.clone();
+                const img = c.getImage && c.getImage();
+                if (img && img.setScale) {
+                    const cur = img.getScale();
+                    const sx = Array.isArray(cur) ? cur[0] : (cur || 1);
+                    const sy = Array.isArray(cur) ? cur[1] : (cur || 1);
+                    img.setScale([sx, sy * uf]);
+                }
+                return c;
+            });
+        };
+        return function (f, res) {
+            const inner = f.get('features');
+            if (!inner) return draw(f, res);
+            if (inner.length === 1) return draw(inner[0], res);
+            return unflatStyles(bubble(inner.length, stroke));
+        };
+    }
+    const liftedStyle = (base, kind) => function (f, res) {
+        const out = base(f, res);
+        const inner = f.get('features');
+        if (!inner || inner.length !== 1) return out;
+        const lift = liftFor(bTypeOf(inner[0], kind), res);
+        if (!lift) return out;
+        const c = inner[0].getGeometry().getCoordinates();
+        const g = new ol.geom.Point(upPoint(c, lift));
+        return [].concat(out).filter(Boolean).map(function (s) { const k = s.clone(); k.setGeometry(g); return k; });
+    };
+    wisataLayer.setStyle(liftedStyle(clusterStyleFor(origWisataStyle, '#00e5ff'), 'wisata'));
+    penginapanLayer.setStyle(liftedStyle(clusterStyleFor(origInapStyle, '#ff2a5f'), 'inap'));
+
+    function syncCluster() {
+        const d = view.getZoom() >= CLUSTER_OFF_ZOOM ? 1 : CLUSTER_DIST;
+        [wisataCluster, inapCluster].forEach(s => { if (s.getDistance() !== d) s.setDistance(d); });
+    }
+    view.on('change:resolution', syncCluster);
+    syncCluster();
+
+    // 3. BANGUN ELEMEN UI
+    const leftCol = document.createElement('div');
+    leftCol.id = 'banua-left-col';
+    leftCol.innerHTML = `
+        <div class="banua-title-card">
+            <span class="banua-sub">Kalimantan Selatan // WebGIS</span>
+            <h1 class="banua-main-title">Jelajah Banua</h1>
+        </div>
+        <div id="banua-detail"></div>
+        <div class="banua-hint"><b>PETUNJUK</b>Klik titik wisata di peta atau pilih dari daftar untuk melihat detail. Klik wilayah untuk memperbesarnya.</div>
+    `;
+    document.body.appendChild(leftCol);
+    const detailEl = document.getElementById('banua-detail');
+
+    const MENUS = [
+        { id: 'explore', icon: 'fa-compass', label: 'Jelajah', title: 'JELAJAHI' },
+        { id: 'layers', icon: 'fa-clone', label: 'Layer', title: 'LAYER PETA' },
+        { id: 'legend', icon: 'fa-list', label: 'Legenda', title: 'LEGENDA' }
+    ];
+
+    const rightCol = document.createElement('div');
+    rightCol.id = 'banua-right-col';
+    rightCol.innerHTML = `
+        <div id="banua-info-panel">
+            <div class="banua-panel-head"><span id="banua-panel-title"></span></div>
+            <div class="banua-pane" id="banua-pane-explore">
+                <div class="banua-search" id="banua-search-wrap">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="banua-search" placeholder="Cari nama wisata..." autocomplete="off" spellcheck="false">
+                    <button id="banua-search-x" title="Hapus pencarian">✕</button>
+                </div>
+                <div class="banua-field">
+                    <span class="banua-filter-label">WILAYAH //</span>
+                    <select id="banua-region-select"><option value="ALL">Seluruh Kalimantan Selatan</option></select>
+                </div>
+                <div class="banua-chips" id="banua-chips"></div>
+                <div class="banua-stats">
+                    <div><b id="banua-n-wisata">0</b><span>Wisata</span></div>
+                    <div><b id="banua-n-inap">0</b><span>Penginapan</span></div>
+                </div>
+                <div class="banua-panel-sub" id="banua-sub-label">DAFTAR DESTINASI</div>
+                <ul class="banua-list" id="banua-list"></ul>
+            </div>
+            <div class="banua-pane" id="banua-pane-layers"></div>
+            <div class="banua-pane" id="banua-pane-legend"></div>
+        </div>
+        <div id="banua-rail">
+            ${MENUS.map(m => '<button class="banua-rail-btn" data-menu="' + m.id + '" title="' + m.title + '"><i class="fas ' + m.icon + '"></i><span>' + m.label + '</span></button>').join('')}
+        </div>
+    `;
+    document.body.appendChild(rightCol);
+
+    const legend = document.createElement('div');
+    legend.id = 'banua-legend';
+    legend.innerHTML = `
+        <div class="banua-legend-head"><span>LEGENDA</span><span class="banua-caret">▾</span></div>
+        <div class="banua-legend-body" id="banua-legend-body"></div>
+    `;
+    document.body.appendChild(legend);
+    legend.querySelector('.banua-legend-head').addEventListener('click', () => legend.classList.toggle('collapsed'));
+
+    const panel = document.getElementById('banua-info-panel');
+    const rail = document.getElementById('banua-rail');
+    const regionSelect = document.getElementById('banua-region-select');
+    const chipsEl = document.getElementById('banua-chips');
+    const listEl = document.getElementById('banua-list');
+
+    function buildLayerPane() {
+        const pane = document.getElementById('banua-pane-layers');
+        const bases = [], overs = [];
+        (function walk(coll) {
+            coll.forEach(function (l) {
+                if (l.getLayers) { walk(l.getLayers()); return; }
+                if (!stripTags(l.get('title'))) return;
+                (l.get('type') === 'base' || l instanceof ol.layer.Tile ? bases : overs).push(l);
+            });
+        })(map.getLayers());
+
+        const layerName = l => stripTags(String(l.get('title') || '').split(/<br\s*\/?>/i)[0]);
+        function item(l, type) {
+            const label = document.createElement('label');
+            label.className = 'banua-lay-item';
+            const inp = document.createElement('input');
+            inp.type = type;
+            if (type === 'radio') inp.name = 'banua-base';
+            inp.checked = l.getVisible();
+            const span = document.createElement('span');
+            span.textContent = layerName(l);
+            label.appendChild(inp);
+            label.appendChild(span);
+            inp.addEventListener('change', function () {
+                if (type === 'radio') bases.forEach(b => b.setVisible(b === l));
+                else l.setVisible(inp.checked);
+            });
+            l.on('change:visible', function () { inp.checked = l.getVisible(); });
+            return label;
+        }
+        function group(text) {
+            const h = document.createElement('div');
+            h.className = 'banua-lay-group';
+            h.textContent = text;
+            pane.appendChild(h);
+        }
+
+        if (overs.length) { group('Lapisan data'); overs.slice().reverse().forEach(l => pane.appendChild(item(l, 'checkbox'))); }
+        if (bases.length) { group('Peta dasar'); bases.forEach(l => pane.appendChild(item(l, 'radio'))); }
+    }
+    buildLayerPane();
+
+    const ind = document.createElement('div');
+    ind.className = 'banua-rail-ind';
+    rail.prepend(ind);
+    function moveInd() {
+        const b = rail.querySelector('.banua-rail-btn.active');
+        if (!b) return;
+        leftCol.classList.toggle('under-panel', isCompact() && !panel.classList.contains('collapsed'));
+        const isClosed = panel.classList.contains('collapsed');
+        ind.style.width = (isClosed && !isMobile() ? 6 : b.offsetWidth) + 'px';
+        ind.style.height = (isClosed && isMobile() ? 5 : b.offsetHeight) + 'px';
+        ind.style.transform = 'translate(' +
+            (isClosed && !isMobile() ? (b.offsetWidth - 6) : b.offsetLeft) + 'px,' +
+            (isClosed && isMobile() ? (b.offsetHeight - 5) : b.offsetTop) + 'px)';
+    }
+    function triggerPanelPulse() {
+        panel.classList.remove('opening');
+        void panel.offsetWidth;
+        panel.classList.add('opening');
+    }
+    window.addEventListener('resize', moveInd);
+    let currentMenu = null;
+    function updateHead() {
+        const m = MENUS.find(x => x.id === currentMenu);
+        if (!m) return;
+        const t = document.getElementById('banua-panel-title');
+        const txt = currentMenu === 'explore'
+            ? 'JELAJAHI // ' + (state.region === 'ALL' ? 'SELURUH KALSEL' : state.region.toUpperCase())
+            : m.title;
+        if (t.textContent === txt) return;
+        t.textContent = txt;
+        t.classList.remove('wipe');
+        void t.offsetWidth;
+        t.classList.add('wipe');
+    }
+    function showMenu(id) {
+        if (id === currentMenu) {
+            const willCollapse = !panel.classList.contains('collapsed');
+            panel.classList.toggle('collapsed', willCollapse);
+            rail.classList.toggle('panel-collapsed', willCollapse);
+            if (!willCollapse) triggerPanelPulse();
+            moveInd();
+            return;
+        }
+        const wasCollapsed = panel.classList.contains('collapsed');
+        currentMenu = id;
+        panel.dataset.watermark = id === 'explore' ? 'JELAJAH' : id === 'layers' ? 'LAYER' : 'LEGENDA';
+        panel.classList.remove('collapsed');
+        rail.classList.remove('panel-collapsed');
+        MENUS.forEach(m => document.getElementById('banua-pane-' + m.id).classList.toggle('on', m.id === id));
+        rail.querySelectorAll('.banua-rail-btn').forEach(b => b.classList.toggle('active', b.dataset.menu === id));
+        updateHead();
+        moveInd();
+        if (wasCollapsed) triggerPanelPulse();
+    }
+    rail.addEventListener('click', function (e) {
+        const b = e.target.closest('.banua-rail-btn');
+        if (b) showMenu(b.dataset.menu);
+    });
+    showMenu('explore');
+    requestAnimationFrame(() => ind.classList.add('ready'));
+    if (isCompact()) { panel.classList.add('collapsed'); rail.classList.add('panel-collapsed'); moveInd(); }
+
+    const hoverBadge = document.createElement('div');
+    hoverBadge.id = 'banua-hover-badge';
+    document.body.appendChild(hoverBadge);
+
+    const bottomDock = document.createElement('div');
+    bottomDock.id = 'banua-bottom-dock';
+    bottomDock.innerHTML = `
+        <button class="banua-btn active" data-mode="ALL"><span><i class="lg">Semua Titik</i><i class="sm">Semua</i></span></button>
+        <button class="banua-btn" data-mode="WISATA"><span><i class="lg">Destinasi Wisata</i><i class="sm">Wisata</i></span></button>
+        <button class="banua-btn" data-mode="PENGINAPAN"><span><i class="lg">Penginapan</i><i class="sm">Penginapan</i></span></button>
+        <button class="banua-btn reset-btn" id="banua-reset-view"><span><i class="lg">Reset Peta</i><i class="sm">Reset</i></span></button>
+    `;
+    document.body.appendChild(bottomDock);
+
+    const leftDock = document.createElement('div');
+    leftDock.id = 'banua-left-controls';
+    document.body.appendChild(leftDock);
+    const themeCtl = document.createElement('div');
+    themeCtl.className = 'ol-control banua-theme-ctl';
+    themeCtl.innerHTML = '<button id="banua-theme-btn" type="button"><i class="fas fa-sun"></i></button>';
+    leftDock.appendChild(themeCtl);
+    const wipe = document.createElement('div');
+    wipe.id = 'banua-wipe';
+    wipe.innerHTML = '<i></i><i></i><i></i><b class="banua-wipe-text"></b>';
+    document.body.appendChild(wipe);
+
+    let themeBusy = false;
+    function switchTheme(next) {
+        if (themeBusy) return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            applyTheme(next, true);
+            return;
+        }
+        themeBusy = true;
+        wipe.className = 'to-' + next;
+        wipe.querySelector('.banua-wipe-text').textContent = next === 'light' ? 'MODE TERANG' : 'MODE GELAP';
+        void wipe.offsetWidth;
+        wipe.classList.add('run');
+        setTimeout(() => applyTheme(next, true), 520);
+        setTimeout(() => { wipe.className = ''; themeBusy = false; }, 940);
+    }
+
+    themeCtl.querySelector('button').addEventListener('click', function () {
+        switchTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+    });
+
+    function removeSearchControls() {
+        document.querySelectorAll('[class*="gcd-gl"], .ol-search, [class*="search-layer"]').forEach(function (el) {
+            if (el.closest('#banua-right-col')) return;
+            (el.closest('.ol-control') || el).remove();
+        });
+    }
+
+    let tries = 0;
+    const moveTimer = setInterval(function () {
+        removeSearchControls();
+        document.querySelectorAll('.ol-overlaycontainer-stopevent > .ol-control').forEach(function (ctrl) {
+            const skip = ctrl.classList.contains('ol-attribution') || ctrl.classList.contains('ol-rotate') || ctrl.classList.contains('layer-switcher');
+            if (!skip && ctrl.parentElement !== leftDock) leftDock.appendChild(ctrl);
+        });
+        if (++tries >= 15) clearInterval(moveTimer);
+    }, 200);
+
+    regionNames.forEach(function (name) {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        regionSelect.appendChild(opt);
+    });
+
+    const cats = Array.from(new Set(wisataFeats.map(catOf).filter(Boolean))).sort();
+    chipsEl.innerHTML =
+        '<button class="banua-chip active" data-cat="ALL">Semua<i></i></button>' +
+        cats.map(c => '<button class="banua-chip" data-cat="' + esc(c) + '">' + esc(c) + '<i></i></button>').join('');
+
+    // 4. PADDING & AREA PETA YANG TIDAK TERTUTUP PANEL
+    function viewPad() {
+        if (isMobile()) return [150, 20, 230, 20];
+        const rightW = panel.classList.contains('collapsed') ? rail.offsetWidth : rightCol.offsetWidth;
+        return [90, rightW + 60, 120, leftCol.offsetWidth + 50];
+    }
+    function visibleExtent() {
+        const s = map.getSize(), p = viewPad();
+        const tl = map.getCoordinateFromPixel(screenToLocal([p[3], p[0]]));
+        const br = map.getCoordinateFromPixel(screenToLocal([s[0] - p[1], s[1] - p[2]]));
+        const tr = map.getCoordinateFromPixel(screenToLocal([s[0] - p[1], p[0]]));
+        const bl = map.getCoordinateFromPixel(screenToLocal([p[3], s[1] - p[2]]));
+        return ol.extent.boundingExtent([tl, br, tr, bl]);
+    }
+    function focusOn(coords, zoomIn) {
+        const ext = ol.extent.boundingExtent(coords), pad = viewPad();
+        if (zoomIn) {
+            fitTilted(ext, { padding: pad, duration: 800, maxZoom: coords.length > 1 ? MULTI_ZOOM : Math.max(POINT_ZOOM, view.getZoom()) });
+        } else if (!ol.extent.containsExtent(visibleExtent(), ext)) {
+            fitTilted(ext, { padding: pad, duration: 600, maxZoom: view.getZoom() });
+        }
+    }
+
+    // 5. HOVER SCANNER WILAYAH
+    const highlightSource = new ol.source.Vector();
+    new ol.layer.Vector({
+        source: highlightSource,
+        map: map,
+        zIndex: 25,
+        style: () => new ol.style.Style({
+            stroke: new ol.style.Stroke({ color: th().cyan, width: 3.5 }),
+            fill: new ol.style.Fill({ color: th().cyanFill })
+        })
+    });
+
+    let lastHovered = null;
+    function clearHover() {
+        hoverBadge.classList.remove('visible');
+        if (lastHovered) { highlightSource.clear(); lastHovered = null; }
+    }
+
+    map.on('pointermove', function (evt) {
+        if (evt.dragging) { hoverBadge.classList.remove('visible'); return; }
+
+        let foundDistrict = null, foundPoint = false;
+        map.forEachFeatureAtPixel(map.getEventPixel(evt.originalEvent), function () {
+            foundPoint = true;
+        }, { hitTolerance: 8, layerFilter: l => l === wisataLayer || l === penginapanLayer });
+
+        map.forEachFeatureAtPixel(map.getEventPixel(evt.originalEvent), function (feature) {
+            if (!foundDistrict) foundDistrict = feature;
+        }, { layerFilter: l => l === boundaryLayer });
+
+        map.getTargetElement().style.cursor = foundPoint ? 'pointer' : '';
+
+        if (foundDistrict) {
+            const distName = foundDistrict.get('WADMKK') || foundDistrict.get('NAMOBJ');
+            if (distName) {
+                hoverBadge.textContent = distName;
+                hoverBadge.style.left = (evt.originalEvent.clientX + 16) + 'px';
+                hoverBadge.style.top = (evt.originalEvent.clientY - 12) + 'px';
+                hoverBadge.classList.add('visible');
+            }
+            if (lastHovered !== foundDistrict) {
+                highlightSource.clear();
+                highlightSource.addFeature(foundDistrict);
+                lastHovered = foundDistrict;
+            }
+        } else {
+            clearHover();
+        }
+    });
+    map.getViewport().addEventListener('mouseleave', clearHover);
+
+    // 6. WILAYAH TIMBUL
+    const DEPTH = 9;
+    let popDepth = 0;
+
+    const dimSource = new ol.source.Vector();
+    new ol.layer.Vector({
+        source: dimSource, map: map, zIndex: 50,
+        style: () => new ol.style.Style({ fill: new ol.style.Fill({ color: th().veil }) })
+    });
+
+    const extrudeSource = new ol.source.Vector();
+    const extrudeLayer = new ol.layer.Vector({
+        source: extrudeSource, map: map, zIndex: 60,
+        style: function (feature, res) {
+            const d = Math.round(popDepth);
+            const styles = [];
+            for (let i = 0; i < d; i++) {
+                styles.push(new ol.style.Style({
+                    geometry: function (f) { const g = f.getGeometry().clone(); const u = upDelta(i * res); g.translate(u[0], u[1]); return g; },
+                    stroke: new ol.style.Stroke({
+                        color: i === 0 ? th().shadow : th().wall,
+                        width: i === 0 ? 3 : 1.5
+                    })
+                }));
+            }
+            styles.push(new ol.style.Style({
+                geometry: function (f) { const g = f.getGeometry().clone(); const u = upDelta(d * res); g.translate(u[0], u[1]); return g; },
+                stroke: new ol.style.Stroke({ color: th().cyan, width: 3 })
+            }));
+            return styles;
+        }
+    });
+
+    function ringArea(r) {
+        let s = 0;
+        for (let i = 0; i < r.length - 1; i++) s += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1];
+        return s / 2;
+    }
+    function buildMask(geoms) {
+        const b = 2.0e7;
+        const rings = [[[-b, -b], [-b, b], [b, b], [b, -b], [-b, -b]]];
+        geoms.forEach(function (g) {
+            const polys = g.getType() === 'MultiPolygon' ? g.getCoordinates() : [g.getCoordinates()];
+            polys.forEach(function (p) {
+                const r = p[0].slice();
+                if (ringArea(r) < 0) r.reverse();
+                rings.push(r);
+            });
+        });
+        return rings;
+    }
+    function animatePop(to) {
+        const t0 = performance.now();
+        (function step(now) {
+            const t = Math.min(1, (now - t0) / 350);
+            popDepth = to * (1 - Math.pow(1 - t, 3));
+            extrudeLayer.changed();
+            if (t < 1) requestAnimationFrame(step);
+        })(t0);
+    }
+
+    function applyRegion(name, fit) {
+        state.region = name;
+        regionSelect.value = name;
+        clearHover();
+
+        dimSource.clear(); extrudeSource.clear(); popDepth = 0;
+        const feats = regionFeats[name];
+        if (name !== 'ALL' && feats) {
+            dimSource.addFeature(new ol.Feature(new ol.geom.Polygon(buildMask(feats.map(f => f.getGeometry())))));
+            feats.forEach(f => extrudeSource.addFeature(new ol.Feature({ geometry: f.getGeometry().clone() })));
+            animatePop(DEPTH);
+        }
+
+        if (fit) {
+            if (name === 'ALL') {
+                rotGoal = 0;
+                view.animate({ center: initialCenter, zoom: initialZoom, rotation: 0, duration: 650 });
+            } else if (feats) {
+                const ext = ol.extent.createEmpty();
+                feats.forEach(f => ol.extent.extend(ext, f.getGeometry().getExtent()));
+                fitTilted(ext, { padding: viewPad(), duration: 750, maxZoom: 12 });
+            }
+        }
+        refreshPanel();
+    }
+
+    // 7. JARINGAN JALAN & HIGHLIGHT PENGINAPAN
+    const roadSource = new ol.source.Vector({
+        attributions: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+    });
+    const roadLayer = new ol.layer.Vector({
+        source: roadSource,
+        map: map,
+        zIndex: 15,
+        style: () => {
+            const z = view.getZoom() || 9;
+            const t = Math.max(0, Math.min(1, (z - 9.5) / 4));
+            const coreW = 1.1 + t * 1.1;
+            const casingW = 2.0 + t * 2.5;
+
+            if (z < 10.5) {
+                return new ol.style.Style({
+                    stroke: new ol.style.Stroke({ color: th().roadCore, width: coreW })
+                });
+            }
+            return [
+                new ol.style.Style({ stroke: new ol.style.Stroke({ color: th().roadCasing, width: casingW }) }),
+                new ol.style.Style({ stroke: new ol.style.Stroke({ color: th().roadCore, width: coreW }) })
+            ];
+        }
+    });
+
+    const linkSource = new ol.source.Vector();
+    let pulseT = 0;
+    const linkLayer =
+    new ol.layer.Vector({
+        source: linkSource, map: map, zIndex: 200,
+        style: function (f) {
+            const kind = f.get('kind');
+            if (kind === 'line') {
+                return new ol.style.Style({ stroke: new ol.style.Stroke({ color: '#ff2a5f', width: 2, lineDash: [8, 8] }) });
+            }
+            if (kind === 'route') {
+                return [
+                    new ol.style.Style({ stroke: new ol.style.Stroke({ color: 'rgba(11,15,25,0.85)', width: 6 }) }),
+                    new ol.style.Style({ stroke: new ol.style.Stroke({ color: '#ff2a5f', width: 3 }) })
+                ];
+            }
+            if (kind === 'wisata') {
+                return new ol.style.Style({ image: new ol.style.Circle({
+                    radius: 16,
+                    stroke: new ol.style.Stroke({ color: th().cyan, width: 4 }),
+                    fill: new ol.style.Fill({ color: th().cyanFill2 })
+                }) });
+            }
+            return [
+                new ol.style.Style({
+                    image: new ol.style.Circle({
+                        radius: 15,
+                        stroke: new ol.style.Stroke({ color: '#ff2a5f', width: 4 }),
+                        fill: new ol.style.Fill({ color: 'rgba(255,42,95,0.25)' })
+                    }),
+                    text: new ol.style.Text({
+                        text: f.get('label'), offsetY: -34,
+                        font: '700 12px "Chakra Petch", sans-serif',
+                        fill: new ol.style.Fill({ color: '#ffffff' }),
+                        backgroundFill: new ol.style.Fill({ color: '#0b0f19' }),
+                        padding: [3, 6, 3, 6]
+                    })
+                }),
+                new ol.style.Style({ image: new ol.style.Circle({
+                    radius: 15 + pulseT * 16,
+                    stroke: new ol.style.Stroke({ color: 'rgba(255,42,95,' + (1 - pulseT) + ')', width: 2 })
+                }) })
+            ];
+        }
+    });
+
+    const baseLinkStyle = linkLayer.getStyle();
+    linkLayer.setStyle(function (f, res) {
+        const out = baseLinkStyle(f, res);
+        const kind = f.get('kind');
+        if (kind !== 'wisata' && kind !== 'inap') return out;
+        const srcF = f.get('src');
+        const origSt = kind === 'wisata' ? origWisataStyle : origInapStyle;
+        const icon = srcF ? unflatStyles(typeof origSt === 'function' ? origSt(srcF, res) : origSt) : [];
+        const arr = [].concat(icon, unflatStyles(out)).filter(Boolean);
+        const c = f.getGeometry().getCoordinates();
+        const lift = liftFor(bTypeAt.get((kind === 'wisata' ? 'w' : 'i') + c.join(',')), res);
+        if (!lift) return arr;
+        const g = new ol.geom.Point(upPoint(c, lift));
+        return [].concat(arr).filter(Boolean).map(function (s) { const k = s.clone(); k.setGeometry(g); return k; });
+    });
+
+    let pulsing = false;
+    function startPulse() {
+        if (pulsing) return;
+        pulsing = true;
+        (function loop() {
+            if (!linkSource.getFeatures().length) { pulsing = false; return; }
+            pulseT = (performance.now() % 1200) / 1200;
+            linkSource.changed();
+            requestAnimationFrame(loop);
+        })();
+    }
+
+    function parseNearby(feat) {
+        const out = [];
+        Object.keys(feat.getProperties()).sort().forEach(function (k) {
+            if (/^penginapan/i.test(k) && feat.get(k)) {
+                const raw = String(feat.get(k));
+                const m = raw.match(/\(([\d.,]+)\s*km\)/i);
+                out.push({ name: raw.replace(/\s*\([^)]*\)\s*$/, '').trim(), km: m ? m[1] : '' });
+            }
+        });
+        return out;
+    }
+
+    let ROUTES = {};
+    fetch('data/rute.json').then(r => r.ok ? r.json() : {}).then(j => {
+        ROUTES = j || {};
+        const roadFeats = [];
+        Object.values(ROUTES).forEach(r => {
+            if (r && r.g && r.g.length > 1) {
+                const geom = new ol.geom.LineString(r.g).transform('EPSG:4326', view.getProjection());
+                roadFeats.push(new ol.Feature({ geometry: geom }));
+            }
+        });
+        roadSource.addFeatures(roadFeats);
+
+        if (false) {
+            const driveFeats = [];
+            buildingFeats.forEach(bf => {
+                const pt = bf.getGeometry().getCoordinates();
+                let repX = 0, repY = 0, hits = 0;
+
+                roadSource.forEachFeature(rf => {
+                    const coords = rf.getGeometry().getCoordinates();
+                    for (let i = 0; i < coords.length - 1; i++) {
+                        const a = coords[i], b = coords[i + 1];
+                        const dx = b[0] - a[0], dy = b[1] - a[1];
+                        const len2 = dx * dx + dy * dy || 1;
+                        const t = Math.max(0, Math.min(1, ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / len2));
+                        const px = a[0] + t * dx, py = a[1] + t * dy;
+                        const vx = pt[0] - px, vy = pt[1] - py;
+                        const d = Math.hypot(vx, vy);
+                        if (d < 70) {
+                            const w = 1 / Math.max(d, 4);
+                            repX += (vx / (d || 1)) * w;
+                            repY += (vy / (d || 1)) * w;
+                            hits++;
+                        }
+                    }
+                });
+
+                let dirX = 0.7, dirY = 0.7;
+                const mag = Math.hypot(repX, repY);
+                if (hits > 0 && mag > 1e-5) {
+                    dirX = repX / mag;
+                    dirY = repY / mag;
+                }
+
+                const bPos = [pt[0] + dirX * 32, pt[1] + dirY * 32];
+                bf.getGeometry().setCoordinates(bPos);
+
+                driveFeats.push(new ol.Feature({ geometry: new ol.geom.LineString([pt, bPos]) }));
+            });
+            roadSource.addFeatures(driveFeats);
+        }
+    }).catch(() => {});
+
+    const routeKey = (w, p) => String(w.get('nama_tempat') || '').trim().toLowerCase() + '||' +
+                               String(p.get('nama_penginapan') || '').trim().toLowerCase();
+    const fmtRoute = r => (r.d / 1000).toFixed(1) + ' km · ' + Math.max(1, Math.round(r.t / 60)) + ' mnt';
+
+    function nearbyOf(w) {
+        return parseNearby(w).map(function (n) {
+            const feat = inapFeats.find(p => String(p.get('nama_penginapan') || '').trim().toLowerCase() === n.name.toLowerCase());
+            if (!feat) console.warn('Penginapan tidak ketemu:', n.name);
+            return { name: n.name, km: n.km, feat: feat || null, route: feat ? (ROUTES[routeKey(w, feat)] || null) : null };
+        });
+    }
+
+    // 8. PILIH TITIK -> KARTU DETAIL & HIGHLIGHT
+    function gmapsUrl(f) {
+        const ll = ol.proj.toLonLat(f.getGeometry().getCoordinates());
+        return 'https://www.google.com/maps/dir/?api=1&destination=' + ll[1].toFixed(6) + ',' + ll[0].toFixed(6);
+    }
+    const row = (label, val) => (val === '' || val == null) ? '' : '<dt>' + label + '</dt><dd>' + val + '</dd>';
+
+    function renderDetail(f, kind, nearby, from) {
+        let html = '<div class="banua-card">';
+        const tagCat = catOf(f);
+        html += '<div class="banua-card-head"><span class="banua-card-tag">' +
+            (kind === 'wisata' ? 'WISATA' : 'PENGINAPAN') + (tagCat ? ' // ' + esc(tagCat) : '') +
+            '</span><button class="banua-card-x" title="Tutup">✕</button></div>';
+        if (from) html += '<button class="banua-back">← Kembali ke ' + esc(from.f.get('nama_tempat')) + '</button>';
+        html += '<div class="banua-card-body">';
+
+        if (kind === 'wisata') {
+            const namaTempat = String(f.get('nama_tempat') || '').trim();
+            const kandidatFoto = [
+                'foto/' + encodeURIComponent(namaTempat) + '.jpg',
+                'foto/' + encodeURIComponent(namaTempat) + '.webp',
+                'foto/' + encodeURIComponent(namaTempat) + '.png'
+            ];
+
+            html += '<h2 class="banua-card-title">' + esc(namaTempat) + '</h2>';
+            html += '<div class="banua-card-photo">' +
+                '<img src="' + kandidatFoto[0] + '" alt="' + esc(namaTempat) + '" loading="lazy" ' +
+                'data-srcs=\'' + JSON.stringify(kandidatFoto) + '\' data-idx="0" ' +
+                'onerror="const s=JSON.parse(this.dataset.srcs),i=+this.dataset.idx+1;if(i<s.length){this.dataset.idx=i;this.src=s[i];}else{this.parentElement.remove();}">' +
+                '</div>';
+            html += '<dl class="banua-meta">' +
+                row('Alamat', esc(f.get('alamat'))) +
+                row('Wilayah', esc(f.get('wilayah') || regionOf.get(f) || '')) +
+                row('Harga tiket', esc(fmtHtm(pick(f, /htm|harga|tiket/i)))) +
+                row('Jam buka', esc(pick(f, /jam/i))) +
+                '</dl>';
+            if (nearby.length) {
+                html += '<div class="banua-near-title">Penginapan terdekat' + (nearby.some(n => n.route) ? ' · via jalan' : '') + '</div>';
+                nearby.forEach(function (n, i) {
+                    html += '<button class="banua-near" data-i="' + i + '"' + (n.feat ? '' : ' disabled') + '><b>' + (i + 1) +
+                        '</b><span>' + esc(n.name) + '</span><em>' + (n.route ? esc(fmtRoute(n.route)) : (n.km ? esc(n.km) + ' km' : '')) + '</em></button>';
+                });
+            }
+        } else {
+            const bintang = pick(f, /bintang/i), rating = pick(f, /rating/i);
+            html += '<h2 class="banua-card-title">' + esc(f.get('nama_penginapan')) + '</h2><dl class="banua-meta">' +
+                row('Alamat', esc(f.get('alamat'))) +
+                row('Bintang', bintang === '' ? '' : '<span class="gold">' + stars(bintang) + '</span>') +
+                row('Rating', rating === '' ? '' : '<span class="gold">★ ' + esc(rating) + '</span>') +
+                '</dl>';
+        }
+
+        html += '<a class="banua-gmaps-link" target="_blank" rel="noopener" href="' + gmapsUrl(f) + '">Buka rute di Google Maps ↗</a>';
+        html += '</div></div>';
+        detailEl.innerHTML = html;
+    }
+
+    function markActive() {
+        listEl.querySelectorAll('li').forEach(li => {
+            li.classList.toggle('active', !!(selected && selected.kind === 'wisata' && li._f === selected.f));
+        });
+    }
+
+    function clearSelection() {
+        selected = null;
+        linkSource.clear();
+        detailEl.innerHTML = '';
+        markActive();
+    }
+
+    function selectFeature(f, kind, opts) {
+        opts = opts || {};
+        leftCol.classList.add('seen');
+        if (isCompact() && !panel.classList.contains('collapsed')) {
+            panel.classList.add('collapsed'); rail.classList.add('panel-collapsed'); moveInd();
+        }
+        const nearby = kind === 'wisata' ? nearbyOf(f) : [];
+        linkSource.clear();
+        selected = { f: f, kind: kind, from: opts.from || null, nearby: nearby };
+        renderDetail(f, kind, nearby, opts.from);
+
+        const c = f.getGeometry().getCoordinates();
+        const coords = [c];
+
+        if (kind === 'wisata') {
+            linkSource.addFeature(new ol.Feature({ geometry: new ol.geom.Point(c), kind: 'wisata', src: f }));
+            nearby.forEach(function (n, i) {
+                if (!n.feat) return;
+                const pc = n.feat.getGeometry().getCoordinates();
+                coords.push(pc);
+                if (n.route && n.route.g && n.route.g.length > 1) {
+                    const rg = new ol.geom.LineString(n.route.g).transform('EPSG:4326', view.getProjection());
+                    const e = rg.getExtent();
+                    coords.push([e[0], e[1]], [e[2], e[3]]);
+                    linkSource.addFeature(new ol.Feature({ geometry: rg, kind: 'route' }));
+                } else {
+                    linkSource.addFeature(new ol.Feature({ geometry: new ol.geom.LineString([c, pc]), kind: 'line' }));
+                }
+                linkSource.addFeature(new ol.Feature({
+                    geometry: new ol.geom.Point(pc), kind: 'inap', src: n.feat,
+                    label: (i + 1) + ' · ' + n.name + (n.route ? ' · ' + fmtRoute(n.route) : (n.km ? ' · ' + n.km + ' km' : ''))
+                }));
+            });
+        } else {
+            linkSource.addFeature(new ol.Feature({
+                geometry: new ol.geom.Point(c), kind: 'inap', src: f,
+                label: String(f.get('nama_penginapan') || '')
+            }));
+        }
+        startPulse();
+        focusOn(coords, !!opts.zoom);
+        markActive();
+    }
+
+    detailEl.addEventListener('click', function (e) {
+        if (e.target.closest('.banua-card-x')) { clearSelection(); return; }
+        if (e.target.closest('.banua-back') && selected && selected.from) {
+            selectFeature(selected.from.f, 'wisata', { zoom: true });
+            return;
+        }
+        const near = e.target.closest('.banua-near');
+        if (near && selected && selected.kind === 'wisata') {
+            const n = selected.nearby[+near.dataset.i];
+            if (n && n.feat) selectFeature(n.feat, 'inap', { zoom: true, from: { f: selected.f } });
+        }
+    });
+
+    // 9. PANEL KANAN: STATISTIK, CHIP, DAFTAR
+    function refreshPanel() {
+        const r = state.region;
+        updateHead();
+
+        const inReg = wisataFeats.filter(f => inRegion(f, r));
+        const counts = {};
+        inReg.forEach(f => { const c = catOf(f); counts[c] = (counts[c] || 0) + 1; });
+
+        chipsEl.querySelectorAll('.banua-chip').forEach(function (ch) {
+            const c = ch.dataset.cat;
+            const n = c === 'ALL' ? inReg.length : (counts[c] || 0);
+            ch.classList.toggle('active', c === state.cat);
+            ch.classList.toggle('zero', c !== 'ALL' && n === 0);
+            ch.querySelector('i').textContent = n;
+        });
+
+        const byName = (a, b) => String(a.get('nama_tempat')).localeCompare(String(b.get('nama_tempat')));
+        const base = inReg.filter(f => state.cat === 'ALL' || catOf(f) === state.cat).sort(byName);
+
+        const q = state.q;
+        const list = q
+            ? wisataFeats.filter(f => String(f.get('nama_tempat') || '').toLowerCase().includes(q)).sort(byName)
+            : base;
+        document.getElementById('banua-sub-label').textContent = q ? 'HASIL PENCARIAN (' + list.length + ')' : 'DAFTAR DESTINASI';
+
+        document.getElementById('banua-n-wisata').textContent = base.length;
+        document.getElementById('banua-n-inap').textContent = inapFeats.filter(f => inRegion(f, r)).length;
+
+        listEl.innerHTML = '';
+        listEl.classList.toggle('no-anim', !!state.q);
+        if (!list.length) {
+            const li = document.createElement('li');
+            li.className = 'empty';
+            li.textContent = q ? 'Tidak ada wisata dengan nama itu.' : 'Tidak ada destinasi. Ganti wilayah atau kategori.';
+            listEl.appendChild(li);
+            return;
+        }
+        const frag = document.createDocumentFragment();
+        list.forEach(function (f) {
+            const li = document.createElement('li');
+            li.innerHTML = '<span class="n">' + esc(f.get('nama_tempat')) + '</span><span class="k">' + esc(catOf(f)) + '</span>';
+            li._f = f;
+            frag.appendChild(li);
+        });
+        listEl.appendChild(frag);
+        markActive();
+    }
+
+    listEl.addEventListener('click', function (e) {
+        const li = e.target.closest('li');
+        if (li && li._f) selectFeature(li._f, 'wisata', { zoom: true });
+    });
+
+    const hoverSource = new ol.source.Vector();
+    const hoverLayer =
+    new ol.layer.Vector({
+        source: hoverSource, map: map, zIndex: 150,
+        style: function (f) {
+            return new ol.style.Style({
+                image: new ol.style.Circle({
+                    radius: 17,
+                    stroke: new ol.style.Stroke({ color: th().cyan, width: 3 }),
+                    fill: new ol.style.Fill({ color: th().cyanFill2 })
+                }),
+                text: new ol.style.Text({
+                    text: f.get('label'), offsetY: -32,
+                    font: '700 12px "Chakra Petch", sans-serif',
+                    fill: new ol.style.Fill({ color: '#ffffff' }),
+                    backgroundFill: new ol.style.Fill({ color: '#0b0f19' }),
+                    padding: [3, 6, 3, 6]
+                })
+            });
+        }
+    });
+    const baseHoverStyle = hoverLayer.getStyle();
+    hoverLayer.setStyle(function (f, res) {
+        const arr = unflatStyles(baseHoverStyle(f, res));
+        const c = f.getGeometry().getCoordinates();
+        const lift = liftFor(bTypeAt.get('w' + c.join(',')), res);
+        if (!lift) return arr;
+        const g = new ol.geom.Point(upPoint(c, lift));
+        return [].concat(arr).filter(Boolean).map(function (s) { const k = s.clone(); k.setGeometry(g); return k; });
+    });
+    listEl.addEventListener('mouseover', function (e) {
+        const li = e.target.closest('li');
+        hoverSource.clear();
+        if (li && li._f) {
+            hoverSource.addFeature(new ol.Feature({
+                geometry: new ol.geom.Point(li._f.getGeometry().getCoordinates()),
+                label: String(li._f.get('nama_tempat') || '')
+            }));
+        }
+    });
+    listEl.addEventListener('mouseleave', () => hoverSource.clear());
+    listEl.addEventListener('click', () => hoverSource.clear());
+
+    chipsEl.addEventListener('click', function (e) {
+        const ch = e.target.closest('.banua-chip');
+        if (!ch) return;
+        state.cat = (state.cat === ch.dataset.cat) ? 'ALL' : ch.dataset.cat;
+        applyCatFilter();
+        refreshPanel();
+    });
+
+    const searchInput = document.getElementById('banua-search');
+    const searchWrap = document.getElementById('banua-search-wrap');
+    function setQuery(v) {
+        searchInput.value = v;
+        state.q = v.trim().toLowerCase();
+        searchWrap.classList.toggle('has-text', !!v);
+        refreshPanel();
+    }
+    searchInput.addEventListener('input', () => setQuery(searchInput.value));
+    searchInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') setQuery('');
+        if (e.key === 'Enter') {
+            const li = listEl.querySelector('li:not(.empty)');
+            if (li && li._f) selectFeature(li._f, 'wisata', { zoom: true });
+        }
+    });
+    document.getElementById('banua-search-x').addEventListener('click', function () { setQuery(''); searchInput.focus(); });
+
+    regionSelect.addEventListener('change', function () {
+        clearSelection();
+        applyRegion(this.value, true);
+    });
+
+    // 10. KLIK DI PETA
+    map.on('singleclick', function (evt) {
+        let pt = null, ptKind = null, hitPoint = false, hitRegion = null, group = null;
+        const tol = isMobile() ? 18 : 12;
+        const px = map.getEventPixel(evt.originalEvent);
+
+        map.forEachFeatureAtPixel(px, function (f, layer) {
+            if (layer === wisataLayer || layer === penginapanLayer) {
+                hitPoint = true;
+                if (!pt && !group) {
+                    const inner = f.get('features');
+                    if (!inner || inner.length === 1) {
+                        pt = inner ? inner[0] : f;
+                        ptKind = layer === wisataLayer ? 'wisata' : 'inap';
+                    } else {
+                        group = inner;
+                    }
+                }
+            }
+        }, { hitTolerance: tol, layerFilter: l => l === wisataLayer || l === penginapanLayer });
+
+        if (pt) { selectFeature(pt, ptKind, { zoom: true }); return; }
+        if (group) {
+            const ext = ol.extent.boundingExtent(group.map(x => x.getGeometry().getCoordinates()));
+            fitTilted(ext, { padding: viewPad(), duration: 500, maxZoom: 16 });
+            return;
+        }
+        if (hitPoint) return;
+
+        map.forEachFeatureAtPixel(px, function (f) {
+            if (!hitRegion) hitRegion = f;
+        }, { layerFilter: l => l === boundaryLayer });
+
+        if (selected) { clearSelection(); return; }
+
+        if (hitRegion) {
+            const name = hitRegion.get('WADMKK') || hitRegion.get('NAMOBJ');
+            applyRegion(state.region === name ? 'ALL' : name, true);
+        }
+    });
+
+    // 11. DOCK BAWAH
+    const dockButtons = bottomDock.querySelectorAll('.banua-btn[data-mode]');
+    function setMode(mode) {
+        dockButtons.forEach(b => b.classList.toggle('active', b.getAttribute('data-mode') === mode));
+        wisataLayer.setVisible(mode === 'ALL' || mode === 'WISATA');
+        penginapanLayer.setVisible(mode === 'ALL' || mode === 'PENGINAPAN');
+    }
+    dockButtons.forEach(btn => btn.addEventListener('click', () => setMode(btn.getAttribute('data-mode'))));
+
+    document.getElementById('banua-reset-view').addEventListener('click', function () {
+        clearSelection();
+        state.cat = 'ALL';
+        setQuery('');
+        applyCatFilter();
+        setMode('ALL');
+        applyRegion('ALL', true);
+    });
+
+    // 12. LEGENDA OTOMATIS (TETAP PAKAI IKON ASLI BAWAAN)
+    function sampleIcon(styleFn, feat) {
+        try {
+            let s = typeof styleFn === 'function' ? styleFn(feat, view.getResolution()) : styleFn;
+            s = [].concat(s).filter(Boolean);
+            for (let i = 0; i < s.length; i++) {
+                const img = s[i].getImage && s[i].getImage();
+                if (!img) continue;
+                if (img.getSrc) return { src: img.getSrc() };
+                const fill = img.getFill && img.getFill();
+                const c = fill && fill.getColor();
+                if (typeof c === 'string') return { color: c };
+                if (Array.isArray(c)) return { color: 'rgba(' + c.join(',') + ')' };
+            }
+        } catch (e) {}
+        return { color: '#00e5ff' };
+    }
+
+    function legendRows(feats, styleFn, field, fallbackName) {
+        const seen = {};
+        const rows = [];
+        feats.forEach(function (f) {
+            const key = field ? String(f.get(field) || '').trim() : '';
+            if (seen[key]) return;
+            seen[key] = true;
+            const ic = sampleIcon(styleFn, f);
+            const ico = ic.src
+                ? '<img src="' + esc(ic.src) + '" alt="">'
+                : '<span class="banua-leg-dot" style="background:' + esc(ic.color) + '"></span>';
+            rows.push('<div class="banua-leg-row"><span class="banua-leg-ico">' + ico + '</span><span>' +
+                esc(key || fallbackName) + '</span></div>');
+        });
+        return rows.join('');
+    }
+
+    const legendHtml =
+        '<div class="banua-leg-group">Destinasi wisata</div>' +
+        legendRows(wisataFeats, origWisataStyle, 'kategori', 'Destinasi wisata') +
+        legendRows(inapFeats, origInapStyle, null, 'Penginapan');
+    document.getElementById('banua-legend-body').innerHTML = legendHtml;
+    document.getElementById('banua-pane-legend').innerHTML = legendHtml;
+
+    function applyTheme(mode, save) {
+        document.documentElement.dataset.theme = mode;
+        const btn = document.getElementById('banua-theme-btn');
+        if (btn) {
+            btn.querySelector('i').className = 'fas ' + (mode === 'dark' ? 'fa-sun' : 'fa-moon');
+            btn.title = mode === 'dark' ? 'Ganti ke mode terang' : 'Ganti ke mode gelap';
+        }
+        [boundaryLayer, landShadowLayer, roadLayer, buildingLayer,
+         highlightSource, dimSource, extrudeSource, linkSource, hoverSource].forEach(x => x.changed());
+        if (save) { try { localStorage.setItem('banua-theme', mode); } catch (e) {} }
+    }
+    let savedTheme = null;
+    try { savedTheme = localStorage.getItem('banua-theme'); } catch (e) {}
+    applyTheme(savedTheme === 'light' ? 'light' : 'dark', false);
+
+    // 13. TOMBOL PUTAR KAMERA
+    const ROT_STEP = 15;
+    const svgBase = 'width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+    const rotCtl = document.createElement('div');
+    rotCtl.className = 'ol-control banua-rot-ctl';
+    rotCtl.innerHTML =
+        '<button type="button" data-rot="ccw" title="Putar kiri"><svg ' + svgBase + '><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>' +
+        '<button type="button" data-rot="north" title="Kembali ke utara"><svg id="banua-compass" width="18" height="18" viewBox="0 0 24 24"><path d="M12 2 18 14 12 11 6 14Z" fill="#ff2a5f"/><path d="M12 22 6 14 12 11 18 14Z" fill="currentColor"/></svg></button>' +
+        '<button type="button" data-rot="cw" title="Putar kanan"><svg ' + svgBase + '><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>';
+    leftDock.insertBefore(rotCtl, themeCtl);
+    const compassEl = rotCtl.querySelector('#banua-compass');
+    function updateCompass() { compassEl.style.transform = 'rotate(' + (view.getRotation() || 0) + 'rad)'; }
+
+    let rotGoal = 0, rotQueued = false;
+    rotCtl.addEventListener('click', function (e) {
+        const b = e.target.closest('button[data-rot]');
+        if (!b) return;
+        const base = view.getAnimating() ? rotGoal : (view.getRotation() || 0);
+        rotGoal = b.dataset.rot === 'north' ? 0 : base + (b.dataset.rot === 'cw' ? 1 : -1) * ROT_STEP * Math.PI / 180;
+        view.animate({ rotation: rotGoal, duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 280 });
+    });
+
+    view.on('change:rotation', function () {
+        if (!view.getAnimating()) rotGoal = view.getRotation() || 0;
+        if (rotQueued) return;
+        rotQueued = true;
+        requestAnimationFrame(function () {
+            rotQueued = false;
+            updateCompass();
+            [landShadowLayer, buildingLayer, wisataLayer, penginapanLayer, extrudeSource, linkSource, hoverSource].forEach(function (x) { x.changed(); });
+        });
+    });
+    updateCompass();
+
+    // 14. LANDING PAGE
+    const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const nWisata = wisataFeats.length, nInap = inapFeats.length, nWilayah = regionNames.length;
+
+    const landing = document.createElement('div');
+    landing.id = 'banua-landing';
+    landing.innerHTML = `
+        <div class="bl-compass-bg"></div>
+        <div class="bl-bar">
+            <button class="banua-btn" id="bl-theme" type="button"><span></span></button>
+            <button class="banua-btn" data-bl="skip" type="button"><span>Lewati &rsaquo;</span></button>
+        </div>
+
+        <header class="bl-hero">
+            <span class="banua-sub">Kalimantan Selatan // WebGIS</span>
+            <h1 class="bl-title">Jelajah <em>Banua</em></h1>
+            <p class="bl-tagline">Jelajahi banua, temukan tempat singgahnya.</p>
+            <button class="banua-btn active bl-cta" data-bl="enter" type="button"><span>Masuk ke Peta &rarr;</span></button>
+            <button class="bl-scroll" data-bl="scroll" type="button">Gulir untuk tahu lebih lanjut &darr;</button>
+        </header>
+
+        <section class="bl-sec">
+            <h2 class="bl-h">Tentang proyek</h2>
+            <p class="bl-p">Jelajah Banua adalah WebGIS yang memetakan destinasi wisata dan penginapan di Kalimantan Selatan. Setiap destinasi dilengkapi alamat, harga tiket, dan jam buka, ditambah dua penginapan terdekat lengkap dengan jarak dan waktu tempuh lewat jalan, sehingga merencanakan perjalanan jadi lebih mudah.</p>
+            <p class="bl-p">Proyek ini dibuat sebagai tugas UAS mata kuliah Geoinformatika.</p>
+        </section>
+
+        <section class="bl-sec">
+            <h2 class="bl-h">Dalam angka</h2>
+            <div class="bl-stats">
+                <div><b>${nWisata}</b><span>Destinasi wisata</span></div>
+                <div><b>${nInap}</b><span>Penginapan</span></div>
+                <div><b>${nWilayah}</b><span>Kabupaten/kota</span></div>
+            </div>
+        </section>
+
+        <section class="bl-sec">
+            <h2 class="bl-h">Fitur utama</h2>
+            <div class="bl-grid">
+                <div class="bl-card"><i class="fas fa-compass"></i><h3>Jelajah destinasi</h3><p>Cari nama wisata, lalu saring berdasarkan wilayah dan kategori.</p></div>
+                <div class="bl-card"><i class="fas fa-bed"></i><h3>Penginapan terdekat</h3><p>Setiap destinasi menampilkan dua penginapan terdekat di sekitarnya.</p></div>
+                <div class="bl-card"><i class="fas fa-road"></i><h3>Rute via jalan</h3><p>Jarak dan waktu tempuh dihitung lewat jalan, bukan garis lurus.</p></div>
+                <div class="bl-card"><i class="fas fa-adjust"></i><h3>Mode terang &amp; gelap</h3><p>Pilih tampilan yang nyaman di mata, siang maupun malam.</p></div>
+            </div>
+        </section>
+
+        <section class="bl-sec">
+            <h2 class="bl-h">Tentang kami</h2>
+            <dl class="bl-dl">
+                <dt>Kelompok</dt><dd>ReBanua</dd>
+                <dt>Anggota</dt><dd>Dillon Riffa Harits<br>Muhammad Rizky Ramadhani</dd>
+                <dt>Mata kuliah</dt><dd>Geoinformatika</dd>
+                <dt>Dosen pengampu</dt><dd>Erika Maulidya, S.Kom., M.Kom.</dd>
+                <dt>Asisten dosen</dt><dd>Muhammad Ryan Rizky Rahmadi, S.Kom.</dd>
+            </dl>
+        </section>
+
+        <section class="bl-sec">
+            <h2 class="bl-h">Sumber data &amp; kredit</h2>
+            <ul class="bl-list">
+                <li>Daftar destinasi wisata dikumpulkan dari pemberitaan media.</li>
+                <li>Koordinat destinasi dan data penginapan dikumpulkan manual dari Google Maps.</li>
+                <li>
+                    SHP Batas Kabupaten/Kota Kalsel: RBI Badan Informasi Geospasial (BIG) via 
+                    <a href="https://www.indonesia-geospasial.com/2020/01/shp-rbi-provinsi-kalimantan-selatan.html" target="_blank" rel="noopener noreferrer">Indonesia Geospasial</a>
+                </li>
+                <li>Rute jalan dihitung dengan <a href="https://project-osrm.org" target="_blank" rel="noopener">OSRM</a> menggunakan data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors.</li>
+                <li>Dibuat dengan QGIS dan OpenLayers.</li>
+            </ul>
+        </section>
+
+        <footer class="bl-foot">
+            <button class="banua-btn active bl-cta" data-bl="enter" type="button"><span>Masuk ke Peta &rarr;</span></button>
+        </footer>
+    `;
+    document.body.appendChild(landing);
+
+    const landingThemeBtn = landing.querySelector('#bl-theme');
+    function syncLandingTheme() {
+        const light = document.documentElement.dataset.theme === 'light';
+        landingThemeBtn.querySelector('span').innerHTML = light
+            ? '<i class="fas fa-moon"></i> Mode Gelap'
+            : '<i class="fas fa-sun"></i> Mode Terang';
+    }
+    new MutationObserver(syncLandingTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    syncLandingTheme();
+
+    let landingOpen = true;
+    function openLanding() {
+        landing.scrollTop = 0;
+        landing.classList.remove('out');
+        landingOpen = true;
+    }
+    function closeLanding(animated) {
+        if (!landingOpen || themeBusy) return;
+        landingOpen = false;
+        const finish = () => landing.classList.add('out');
+        if (!animated || reduceMotion()) { finish(); return; }
+        themeBusy = true;
+        wipe.className = 'to-' + (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+        wipe.querySelector('.banua-wipe-text').textContent = 'JELAJAH BANUA';
+        void wipe.offsetWidth;
+        wipe.classList.add('run');
+        setTimeout(finish, 520);
+        setTimeout(() => { wipe.className = ''; themeBusy = false; }, 940);
+    }
+
+    landing.addEventListener('click', function (e) {
+        if (e.target.closest('[data-bl="enter"]')) closeLanding(true);
+        else if (e.target.closest('[data-bl="skip"]')) closeLanding(false);
+        else if (e.target.closest('[data-bl="scroll"]')) {
+            landing.scrollTo({ top: landing.querySelector('.bl-sec').offsetTop, behavior: reduceMotion() ? 'auto' : 'smooth' });
+        }
+        else if (e.target.closest('#bl-theme')) {
+            switchTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+        }
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && landingOpen) closeLanding(false);
+    });
+
+    const aboutBtn = document.createElement('button');
+    aboutBtn.className = 'banua-rail-btn banua-about-btn';
+    aboutBtn.title = 'TENTANG';
+    aboutBtn.innerHTML = '<i class="fas fa-info-circle"></i><span>Tentang</span>';
+    rail.appendChild(aboutBtn);
+    moveInd();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveInd);
+    aboutBtn.addEventListener('click', function (e) { e.stopPropagation(); openLanding(); });
+
+    refreshPanel();
+});

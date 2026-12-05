@@ -1,0 +1,11 @@
+Jelajah Banua - dependencies
+
+Script scripts/buat_rute.py (jelajah-banua-webgis) HANYA memakai library bawaan
+Python (json, math, os, re, sys, time, urllib), jadi tidak ada paket pip
+yang perlu di-install.
+
+Python   : 3.8 atau lebih baru
+QGIS     : 4.x (untuk membuka jelajah-banua-qgis/jelajah-banua.qgz)
+Plugin   : qgis2web (hanya jika ingin mengekspor ulang WebGIS dari QGIS)
+Browser  : Chrome / Edge / Firefox versi terbaru
+Internet : dibutuhkan untuk basemap OpenStreetMap & OSRM (hitung rute)
