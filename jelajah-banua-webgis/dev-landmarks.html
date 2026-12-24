@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Jelajah Banua — Dev Landmarks Sheet</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="./resources/ol.css">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Cinzel:wght@700;800&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap');
+:root {
+  --bg: #090d16; --panel: #0f172a; --ink: #f8fafc; --muted: #94a3b8;
+  --cyan: #00e5ff; --gold: #f5c542; --accent: #ff2a5f; --border: rgba(0,229,255,0.35);
+}
+:root[data-theme="light"] {
+  --bg: #e2e8f0; --panel: #ffffff; --ink: #0f172a; --muted: #475569;
+  --cyan: #0e7490; --gold: #b45309; --accent: #e11d48; --border: rgba(14,116,144,0.35);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 18px 22px 40px; background: var(--bg); color: var(--ink);
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 18px; margin-bottom: 18px;
+  background: var(--panel); border: 1px solid var(--border); border-left: 5px solid var(--cyan);
+}
+h1 { margin: 0; font-family: 'Cinzel', serif; font-size: 20px; letter-spacing: 1px; text-transform: uppercase; }
+h1 em { font-style: normal; color: var(--cyan); }
+.sub { font-family: 'Chakra Petch', sans-serif; font-size: 11px; color: var(--gold); letter-spacing: 1.5px; text-transform: uppercase; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.controls button {
+  font-family: 'Chakra Petch', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 1px;
+  text-transform: uppercase; padding: 6px 12px; cursor: pointer;
+  background: transparent; color: var(--ink); border: 1px solid var(--border);
+}
+.controls button.on { background: var(--cyan); color: #090d16; border-color: var(--gold); }
+:root[data-theme="light"] .controls button.on { color: #ffffff; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); gap: 14px; }
+.card {
+  background: var(--panel); border: 1px solid var(--border); border-top: 2px solid var(--gold);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.card-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 8px 12px; border-bottom: 1px solid var(--border);
+}
+.card-title { font-family: 'Cinzel', serif; font-size: 13.5px; font-weight: 800; }
+.card-meta { font-family: 'Chakra Petch', sans-serif; font-size: 10.5px; color: var(--gold); letter-spacing: 0.8px; text-transform: uppercase; white-space: nowrap; }
+.row { display: grid; grid-template-columns: 190px 1fr; min-height: 185px; }
+.photo-box {
+  position: relative; background: #000; border-right: 1px solid var(--border); overflow: hidden;
+}
+.photo-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-tag {
+  position: absolute; bottom: 4px; left: 4px; padding: 2px 6px;
+  font-family: 'Chakra Petch', sans-serif; font-size: 9px; letter-spacing: 1px;
+  background: rgba(9,13,22,0.82); color: #f5c542; text-transform: uppercase;
+}
+.views { display: grid; grid-template-columns: repeat(2, 1fr); }
+.view-cell { position: relative; border-left: 1px solid var(--border); }
+.view-cell:first-child { border-left: 0; }
+.ol-slot { width: 100%; height: 185px; }
+.view-label {
+  position: absolute; top: 4px; left: 6px; z-index: 5; pointer-events: none;
+  font-family: 'Chakra Petch', sans-serif; font-size: 9.5px; font-weight: 700; letter-spacing: 0.8px;
+  color: var(--muted); text-transform: uppercase;
+}
+.view-h {
+  position: absolute; bottom: 4px; right: 6px; z-index: 5; pointer-events: none;
+  font-family: 'Chakra Petch', sans-serif; font-size: 9.5px; font-weight: 700;
+  color: var(--cyan);
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="sub">Jelajah Banua // Inspection Sheet</div>
+    <h1>2.5D Landmarks <em>vs Photo Reference</em></h1>
+  </div>
+  <div class="controls">
+    <button id="btn-all" class="on">All 80</button>
+    <button id="btn-bespoke">Flagship (17)</button>
+    <button id="btn-dark" class="on">Dark</button>
+    <button id="btn-light">Light</button>
+    <button id="btn-s1">Scale 1×</button>
+    <button id="btn-s2" class="on">Scale 2×</button>
+  </div>
+</header>
+<main class="grid" id="grid"></main>
+
+<script src="./resources/ol.js"></script>
+<script src="./resources/qgis2web_expressions.js"></script>
+<script src="./resources/functions.js"></script>
+<script src="./layers/DestinasiWisata_3.js"></script>
+<script src="./styles/DestinasiWisata_3_style.js"></script>
+<script src="./resources/landmarks.js?v=2"></script>
+<script>
+(function () {
+  const params = new URLSearchParams(location.search);
+  const rangeParam = params.get('range');
+  let pageStart = 0, pageEnd = 999;
+  if (rangeParam && /^\d+-\d+$/.test(rangeParam)) {
+    const parts = rangeParam.split('-').map(Number);
+    pageStart = parts[0] - 1; pageEnd = parts[1];
+  }
+  const FLAGSHIPS = new Set([1,5,6,7,9,10,11,18,20,21,27,28,35,40,48,60,77]);
+  let mode = params.get('mode') === 'bespoke' ? 'bespoke' : 'all';
+  let theme = params.get('theme') === 'light' ? 'light' : 'dark';
+  let scaleMul = params.get('scale') === '1' ? 1 : 2;
+  document.documentElement.dataset.theme = theme;
+
+  const fmt = new ol.format.GeoJSON();
+  const feats = fmt.readFeatures(json_DestinasiWisata_3, {
+    dataProjection: 'EPSG:4326', featureProjection: 'EPSG:3857'
+  });
+
+  const LMK = window.BanuaLandmarks;
+  const grid = document.getElementById('grid');
+  const maps = [];
+
+  function upDelta(rot, d) { return [-d * Math.sin(rot), d * Math.cos(rot)]; }
+  function spinPt(p, c, rot) {
+    const s = Math.sin(rot), k = Math.cos(rot), dx = p[0] - c[0], dy = p[1] - c[1];
+    return [c[0] + dx * k - dy * s, c[1] + dx * s + dy * k];
+  }
+  function spinAbout(g, c, rot) { if (rot) g.rotate(rot, c); return g; }
+  const isoPoly = pts => new ol.geom.Polygon([[...pts, pts[0]]]);
+
+  function makeMiniMap(el, feat, rotDeg, isLight, zoomMul) {
+    const rot = rotDeg * Math.PI / 180;
+    const key = LMK.getKeyOf(feat, 'wisata');
+    const h = LMK.getBuildingHeight(feat, 'wisata');
+    const c = [0, 0];
+    const res = 1; // 1 map unit = 1 CSS pixel
+    const S = zoomMul === 1 ? 1.4 : 2.3;
+    const uf = 1.25;
+    const iconFloat = 14;
+    const lift = (h * S + iconFloat) * uf;
+
+    // Ground diamond reference grid
+    const gridFeats = [];
+    const gHalf = 18 * S;
+    for (let i = -3; i <= 3; i++) {
+      const t = (i / 3) * gHalf;
+      gridFeats.push(new ol.Feature(new ol.geom.LineString([
+        [t - gHalf * 0.5, -gHalf * 0.5], [t + gHalf * 0.5, gHalf * 0.5]
+      ])));
+    }
+    const basePt = new ol.Feature({ geometry: new ol.geom.Point(c), src: feat });
+    const off = LMK.getVisualOffset(feat, 'wisata');
+    const pinAnchor = spinPt([c[0] + (off.dx || 0) * S, c[1] + (off.dy || 0) * S], c, rot);
+    const pinPt = new ol.Feature({ geometry: new ol.geom.Point([pinAnchor[0] + upDelta(rot, lift)[0], pinAnchor[1] + upDelta(rot, lift)[1]]) });
+    const lineH = new ol.Feature(new ol.geom.LineString([
+      pinAnchor, [pinAnchor[0] + upDelta(rot, h * S * uf)[0], pinAnchor[1] + upDelta(rot, h * S * uf)[1]]
+    ]));
+
+    const bgColor = isLight ? '#dbe5f0' : '#0b1220';
+    const gridColor = isLight ? 'rgba(14,116,144,0.16)' : 'rgba(0,229,255,0.14)';
+
+    const gridLyr = new ol.layer.Vector({
+      source: new ol.source.Vector({
+        features: [
+          new ol.Feature(isoPoly([[-24*S,0],[0,14*S],[24*S,0],[0,-14*S]]))
+        ]
+      }),
+      style: new ol.style.Style({
+        fill: new ol.style.Fill({ color: isLight ? 'rgba(14,116,144,0.06)' : 'rgba(0,229,255,0.05)' }),
+        stroke: new ol.style.Stroke({ color: gridColor, width: 1 })
+      })
+    });
+
+    const bLyr = new ol.layer.Vector({
+      source: new ol.source.Vector({ features: key ? [basePt] : [] }),
+      style: () => LMK.renderLandmark(key, {
+        cx: 0, cy: 0, S, uf, rot, isLight,
+        spinPt: (p, cc) => spinPt(p, cc, rot),
+        spinAbout: (g, cc) => spinAbout(g, cc, rot),
+        isoPoly,
+        isoBox: () => null
+      })
+    });
+
+    const guideLyr = new ol.layer.Vector({
+      source: new ol.source.Vector({ features: key ? [lineH] : [] }),
+      style: new ol.style.Style({
+        stroke: new ol.style.Stroke({ color: isLight ? 'rgba(180,83,9,0.5)' : 'rgba(245,197,66,0.45)', width: 1, lineDash: [3, 3] })
+      })
+    });
+
+    const pinBaseStyle = style_DestinasiWisata_3(feat, 1);
+    const pinLyr = new ol.layer.Vector({
+      source: new ol.source.Vector({ features: [pinPt] }),
+      style: () => [].concat(pinBaseStyle).filter(Boolean).map(s => {
+        const k = s.clone();
+        k.setGeometry(pinPt.getGeometry());
+        return k;
+      })
+    });
+
+    el.style.background = bgColor;
+    // Shift center slightly UP (and half rotated visual offset) so offset landmarks & lifted pins frame cleanly
+    const cyOff = Math.min(lift * 0.45, 58);
+    const halfOff = spinPt([(off.dx || 0) * S * 0.5, (off.dy || 0) * S * 0.5], [0, 0], rot);
+    const centerShift = [
+      upDelta(rot, cyOff)[0] + halfOff[0],
+      upDelta(rot, cyOff)[1] + halfOff[1]
+    ];
+    const m = new ol.Map({
+      target: el,
+      controls: [],
+      interactions: [],
+      layers: [gridLyr, bLyr, guideLyr, pinLyr],
+      view: new ol.View({
+        center: centerShift,
+        resolution: res,
+        rotation: rot
+      })
+    });
+    maps.push(m);
+  }
+
+  const EXT_OVERRIDES = {
+    'air terjun haratai loksado': 'webp',
+    'bukit birah': 'webp',
+    'bukit manggindang': 'webp',
+    'bukit piani': 'png',
+    'danau seran': 'webp',
+    'danau tanjung puri indah': 'webp',
+    'goa limbuhang haliau': 'png',
+    'gua liang bangkai': 'webp',
+    'kampung arab dan rumah adat banjar sungai kuin': 'png',
+    'kastel d legenda': 'webp',
+    'kawasan cagar budaya rumah lanting': 'webp',
+    'kawasan wisata liang tapah': 'webp',
+    'pantai gedambaan sarang tiung': 'webp',
+    'pantai takisung': 'webp',
+    'puncak hauk': 'webp',
+    'riam hanai waterfall': 'webp',
+    'taman bunga poska': 'webp',
+    'taman labirin pelaihari': 'webp',
+    'trans studio mini duta mall': 'webp',
+    'wisata sungai maranting': 'webp'
+  };
+
+  function photoCandidates(nm) {
+    const ext = EXT_OVERRIDES[LMK.normalizeKey(nm)];
+    const exts = ext ? [ext, 'jpg', 'webp', 'png'].filter((v, i, a) => a.indexOf(v) === i) : ['jpg', 'webp', 'png'];
+    return exts.map(e => 'images/' + encodeURIComponent(nm) + '.' + e);
+  }
+
+  function render() {
+    maps.forEach(m => m.setTarget(null));
+    maps.length = 0;
+    grid.innerHTML = '';
+
+    document.documentElement.dataset.theme = theme;
+    document.getElementById('btn-bespoke').classList.toggle('on', mode === 'bespoke');
+    document.getElementById('btn-all').classList.toggle('on', mode === 'all');
+    document.getElementById('btn-dark').classList.toggle('on', theme === 'dark');
+    document.getElementById('btn-light').classList.toggle('on', theme === 'light');
+    document.getElementById('btn-s1').classList.toggle('on', scaleMul === 1);
+    document.getElementById('btn-s2').classList.toggle('on', scaleMul === 2);
+
+    const sorted = feats.filter(f => {
+      if (mode === 'bespoke') return FLAGSHIPS.has(Math.round(Number(f.get('id_wisata'))));
+      return true;
+    }).sort((a, b) => Number(a.get('id_wisata')) - Number(b.get('id_wisata')));
+    const list = sorted.slice(pageStart, pageEnd);
+
+    list.forEach(f => {
+      const id = Math.round(Number(f.get('id_wisata')));
+      const nm = String(f.get('nama_tempat') || '').trim();
+      const cat = String(f.get('kategori') || '').trim();
+      const wil = String(f.get('wilayah') || '').trim();
+      const h = LMK.getBuildingHeight(f, 'wisata');
+      const key = LMK.getKeyOf(f, 'wisata');
+      const srcs = photoCandidates(nm);
+
+      const card = document.createElement('article');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="card-head">
+          <div class="card-title">#${id} ${nm}</div>
+          <div class="card-meta">${cat} // ${wil}</div>
+        </div>
+        <div class="row">
+          <div class="photo-box">
+            <img src="${srcs[0]}" alt="${nm}" data-srcs='${JSON.stringify(srcs)}' data-idx="0"
+              onerror="const s=JSON.parse(this.dataset.srcs),i=+this.dataset.idx+1;if(i<s.length){this.dataset.idx=i;this.src=s[i];}">
+            <span class="photo-tag">Photo Ref</span>
+          </div>
+          <div class="views">
+            <div class="view-cell">
+              <span class="view-label">Rot 0° · ${scaleMul}×</span>
+              <span class="view-h">${key ? 'H=' + h : 'NULL'}</span>
+              <div class="ol-slot" data-rot="0"></div>
+            </div>
+            <div class="view-cell">
+              <span class="view-label">Rot 45° · ${scaleMul}×</span>
+              <span class="view-h">${LMK.hasBespoke(nm) ? 'BESPOKE' : (key ? 'LEGACY' : 'NONE')}</span>
+              <div class="ol-slot" data-rot="45"></div>
+            </div>
+          </div>
+        </div>
+      `;
+      grid.appendChild(card);
+      makeMiniMap(card.querySelector('[data-rot="0"]'), f, 0, theme === 'light', scaleMul);
+      makeMiniMap(card.querySelector('[data-rot="45"]'), f, 45, theme === 'light', scaleMul);
+    });
+    grid.querySelectorAll('.card').forEach(() => {});
+    // Also render 4-tier subordinate penginapan strip at the end when viewing full/range
+    if (params.get('inap') === '1') {
+      const strip = document.createElement('section');
+      strip.style.cssText = 'grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:8px;';
+      [
+        ['inap_pad', 'Subordinate Pad (ALL < z16)'],
+        ['inap_cozy', 'Homestay / Guesthouse / Villa'],
+        ['inap_mid', 'Hotel 1★–2★ / Resort'],
+        ['inap_high', 'Hotel 3★–4★ Tower']
+      ].forEach(([key, title]) => {
+        const c = document.createElement('article');
+        c.className = 'card';
+        c.innerHTML = `<div class="card-head"><div class="card-title">${title}</div><div class="card-meta">H=${LMK.getBuildingHeight(key)}</div></div><div class="ol-slot" style="height:175px;"></div>`;
+        strip.appendChild(c);
+        const slot = c.querySelector('.ol-slot');
+        slot.style.background = theme === 'light' ? '#dbe5f0' : '#0b1220';
+        const rot = 0, S = 2.3, uf = 1.25;
+        const m = new ol.Map({
+          target: slot, controls: [], interactions: [],
+          layers: [new ol.layer.Vector({
+            source: new ol.source.Vector({ features: [new ol.Feature(new ol.geom.Point([0,0]))] }),
+            style: () => LMK.renderLandmark(key, {
+              cx: 0, cy: 0, S, uf, rot, isLight: theme === 'light',
+              spinPt: (p, cc) => spinPt(p, cc, rot), spinAbout: (g, cc) => spinAbout(g, cc, rot),
+              isoPoly, isoBox: () => null
+            })
+          })],
+          view: new ol.View({ center: [0, 22], resolution: 1, rotation: rot })
+        });
+        maps.push(m);
+      });
+      grid.appendChild(strip);
+    }
+    window.__devReady = true;
+  }
+
+  document.getElementById('btn-bespoke').onclick = () => { mode = 'bespoke'; render(); };
+  document.getElementById('btn-all').onclick = () => { mode = 'all'; render(); };
+  document.getElementById('btn-dark').onclick = () => { theme = 'dark'; render(); };
+  document.getElementById('btn-light').onclick = () => { theme = 'light'; render(); };
+  document.getElementById('btn-s1').onclick = () => { scaleMul = 1; render(); };
+  document.getElementById('btn-s2').onclick = () => { scaleMul = 2; render(); };
+
+  render();
+})();
+</script>
+</body>
+</html>

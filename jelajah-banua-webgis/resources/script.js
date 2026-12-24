@@ -13,11 +13,19 @@ window.addEventListener('load', function () {
     const th = () => document.documentElement.dataset.theme === 'light'
         ? {
             cyan: '#0e7490', cyanFill: 'rgba(14,116,144,0.12)', cyanFill2: 'rgba(14,116,144,0.22)',
+            accent: '#e11d48', accentFill: 'rgba(225,29,72,0.22)',
+            gold: '#b45309',
+            labelBg: 'rgba(255,255,255,0.96)', labelInk: '#0f172a',
+            routeCasing: 'rgba(255,255,255,0.94)', routeDash: '#0e7490',
             veil: 'rgba(229,233,239,0.72)', wall: '#94a3b8', shadow: 'rgba(15,23,42,0.22)',
             borderStroke: 'rgba(15,23,42,0.45)', roadCasing: '#cbd5e1', roadCore: '#94a3b8'
         }
         : {
             cyan: '#00e5ff', cyanFill: 'rgba(0,229,255,0.10)', cyanFill2: 'rgba(0,229,255,0.25)',
+            accent: '#ff2a5f', accentFill: 'rgba(255,42,95,0.25)',
+            gold: '#f5c542',
+            labelBg: 'rgba(9,13,22,0.94)', labelInk: '#f8fafc',
+            routeCasing: 'rgba(9,13,22,0.90)', routeDash: '#f5c542',
             veil: 'rgba(9,13,22,0.72)', wall: '#0f3a4a', shadow: 'rgba(0,229,255,0.16)',
             borderStroke: 'rgba(255,255,255,0.35)', roadCasing: '#060911', roadCore: '#26354d'
         };
@@ -284,18 +292,22 @@ window.addEventListener('load', function () {
     const inRegion = (f, name) => name === 'ALL' || regionOf.get(f) === name;
 
     // 2B. BANGUNAN 2.5D DI ATAS DARATAN PETA (DI BAWAH IKON PIN ASLI)
+    const LMK = window.BanuaLandmarks;
     const B_MIN_ZOOM = 14;
-    const BH = { inap: 27, religi: 26, budaya: 17, wisata: 18 };
-    const ICON_FLOAT = 12;
+    const INAP_FULL_ZOOM = 16;
+    const ICON_FLOAT = 14;
+    let dockMode = 'ALL';
 
-    const bTypeOf = (f, kind) => {
-        if (kind === 'inap') return 'inap';
-        const cl = catOf(f).toLowerCase();
-        if (/alam/.test(cl)) return null;
-        return /religi|masjid|makam|gereja|pura/.test(cl) ? 'religi'
-            : /sejarah|budaya|museum|pasar|kampung/.test(cl) ? 'budaya'
-            : 'wisata';
-    };
+    const isInapSubordinatePad = () => dockMode === 'ALL' && (view.getZoom() || 0) < INAP_FULL_ZOOM;
+    const lmkOptsFor = kind => kind === 'inap' ? { subordinatePad: isInapSubordinatePad() } : null;
+
+    const bTypeOf = (f, kind) => LMK ? LMK.getKeyOf(f, kind, lmkOptsFor(kind)) : (kind === 'inap' ? 'inap' : null);
+    function getBuildingHeight(feature, kind) {
+        if (!feature) return 0;
+        if (LMK) return LMK.getBuildingHeight(feature, kind, lmkOptsFor(kind));
+        const bt = typeof feature === 'string' ? feature : bTypeOf(feature, kind);
+        return ({ inap: 27, religi: 26, budaya: 17, wisata: 18 })[bt] || 0;
+    }
     function bScale(res) {
         const z = view.getZoom() || 0;
         const d = Math.max(0, z - B_MIN_ZOOM);
@@ -303,27 +315,44 @@ window.addEventListener('load', function () {
         const px = Math.min(1.7, 1.0 + d * 0.35);
         return res * px * grow / tiltParams(z).k;
     }
-    function liftFor(bt, res) {
+    function liftFor(featureOrKey, kind, res) {
         const z = view.getZoom() || 0;
-        if (!bt || z < B_MIN_ZOOM) return 0;
+        if (!featureOrKey || z < B_MIN_ZOOM) return 0;
+        const h = getBuildingHeight(featureOrKey, kind);
+        if (!h) return 0;
         const k = tiltParams(z).k;
-        return (BH[bt] * bScale(res) + ICON_FLOAT * res / k) * tiltUnflatten();
+        return (h * bScale(res) + ICON_FLOAT * res / k) * tiltUnflatten();
+    }
+    function visualCenter(c, featureOrKey, kind, res) {
+        if (!LMK || (view.getZoom() || 0) < B_MIN_ZOOM) return c;
+        const off = LMK.getVisualOffset(featureOrKey, kind);
+        if (!off || (!off.dx && !off.dy)) return c;
+        const S = bScale(res);
+        return spinPt([c[0] + off.dx * S, c[1] + off.dy * S], c);
     }
 
     const bTypeAt = new Map();
+    const featAt = new Map();
     const buildingFeats = [];
     wisataFeats.forEach(f => {
         const bType = bTypeOf(f, 'wisata');
         if (!bType) return;
         const c = f.getGeometry().getCoordinates();
-        bTypeAt.set('w' + c.join(','), bType);
-        buildingFeats.push(new ol.Feature({ geometry: new ol.geom.Point(c), bType, src: f }));
+        const k = 'w' + c.join(',');
+        bTypeAt.set(k, bType);
+        featAt.set(k, f);
+        buildingFeats.push(new ol.Feature({ geometry: new ol.geom.Point(c), bType, kind: 'wisata', src: f }));
     });
-    inapFeats.forEach(f => bTypeAt.set('i' + f.getGeometry().getCoordinates().join(','), 'inap'));
     inapFeats.forEach(f => {
+        const c = f.getGeometry().getCoordinates();
+        const k = 'i' + c.join(',');
+        const bt = LMK ? LMK.getKeyOf(f, 'inap') : 'inap';
+        bTypeAt.set(k, bt);
+        featAt.set(k, f);
         buildingFeats.push(new ol.Feature({
-            geometry: new ol.geom.Point(f.getGeometry().getCoordinates()),
-            bType: 'inap',
+            geometry: new ol.geom.Point(c),
+            bType: bt,
+            kind: 'inap',
             src: f
         }));
     });
@@ -351,6 +380,9 @@ window.addEventListener('load', function () {
         map: map,
         zIndex: 16,
         renderOrder: function (a, b) {
+            const ka = a.get('kind') === 'inap' && isInapSubordinatePad() ? -1 : 0;
+            const kb = b.get('kind') === 'inap' && isInapSubordinatePad() ? -1 : 0;
+            if (ka !== kb) return ka - kb;
             const r = view.getRotation() || 0, ux = -Math.sin(r), uy = Math.cos(r);
             const ca = a.getGeometry().getCoordinates(), cb = b.getGeometry().getCoordinates();
             return (cb[0] * ux + cb[1] * uy) - (ca[0] * ux + ca[1] * uy);
@@ -359,95 +391,26 @@ window.addEventListener('load', function () {
             const z = view.getZoom() || 0;
             if (z < B_MIN_ZOOM) return null;
             const sf = f.get('src');
-            if (f.get('bType') === 'inap') {
+            const kind = f.get('kind');
+            if (kind === 'inap') {
                 if (!penginapanLayer.getVisible()) return null;
             } else if (!wisataLayer.getVisible() || (sf && state.cat !== 'ALL' && catOf(sf) !== state.cat)) return null;
 
             const S = bScale(res);
             const uf = tiltUnflatten();
             const isLight = document.documentElement.dataset.theme === 'light';
-            const type = f.get('bType');
+            const type = (kind === 'inap' && LMK)
+                ? LMK.getKeyOf(sf, 'inap', lmkOptsFor('inap'))
+                : f.get('bType');
             const [cx, cy] = f.getGeometry().getCoordinates();
 
-            const MAIN = { inap: [14, 11], religi: [16, 16], budaya: [16, 13], wisata: [17, 13] }[type];
-            const sx = -(MAIN[0] - MAIN[1]) * 0.433, sy = -(MAIN[0] + MAIN[1]) * 0.25;
-            const box = (ox, oy, z0, w, d, h) => isoBox(
-                cx + (ox + sx) * S, cy + (oy + sy) * S, z0 * S * uf, w * S, d * S, h * S * uf
-            );
-
-            const wallL = isLight ? '#e2e8f0' : '#1e293b';
-            const wallR = isLight ? '#cbd5e1' : '#0f172a';
-            const edge  = isLight ? '#475569' : '#334155';
-            const shd   = isLight ? 'rgba(15,23,42,0.22)' : 'rgba(0,0,0,0.55)';
-            const cyan  = isLight ? '#0e7490' : '#00e5ff';
-            const cyanF = isLight ? '#67e8f9' : '#155e75';
-            const red   = isLight ? '#e11d48' : '#ff2a5f';
-            const redF  = isLight ? '#fda4af' : '#881337';
-            const gold  = isLight ? '#d97706' : '#f5c542';
-
-            const styles = [];
-            const pushPoly = (geom, fill, stroke, width = 1) => styles.push(new ol.style.Style({
-                geometry: spinAbout(geom, [cx, cy]),
-                fill: fill ? new ol.style.Fill({ color: fill }) : undefined,
-                stroke: stroke ? new ol.style.Stroke({ color: stroke, width }) : undefined
-            }));
-
-            if (type === 'inap') {
-                const base = box(0, 0, 0, 14, 11, 22);
-                const topDeck = box(0.43, 1.75, 22, 10, 8, 5);
-                pushPoly(base.shadow, shd, null);
-                pushPoly(base.left, wallL, edge);
-                pushPoly(base.right, wallR, edge);
-                pushPoly(base.top, redF, red);
-                pushPoly(topDeck.left, wallL, edge);
-                pushPoly(topDeck.right, wallR, edge);
-                pushPoly(topDeck.top, red, gold, 1.2);
-
-                for (let row = 0; row < 3; row++) {
-                    const win = box(3.5, 2, 4 + row * 6, 7, 0.5, 2.5);
-                    pushPoly(win.right, gold, null);
-                }
-            } else if (type === 'religi') {
-                const hall = box(0, 0, 0, 16, 16, 13);
-                pushPoly(hall.shadow, shd, null);
-                pushPoly(hall.left, wallL, edge);
-                pushPoly(hall.right, wallR, edge);
-                pushPoly(hall.top, cyanF, cyan);
-
-                const domeBase = box(0, 4, 13, 8, 8, 4);
-                pushPoly(domeBase.left, wallL, cyan);
-                pushPoly(domeBase.right, wallR, cyan);
-                styles.push(new ol.style.Style({
-                    geometry: new ol.geom.Circle(spinPt([cx, cy + 19 * S * uf], [cx, cy]), 7.5 * S),
-                    fill: new ol.style.Fill({ color: gold }),
-                    stroke: new ol.style.Stroke({ color: cyan, width: 1.2 })
-                }));
-            } else if (type === 'budaya') {
-                const body = box(0, 0, 0, 16, 13, 10);
-                pushPoly(body.shadow, shd, null);
-                pushPoly(body.left, wallL, edge);
-                pushPoly(body.right, wallR, edge);
-
-                const apex1 = [cx, cy + 17 * S * uf];
-                const { Bh, Lh, Rh, Th } = body.pts;
-                pushPoly(isoPoly([Bh, Lh, apex1]), gold, edge);
-                pushPoly(isoPoly([Bh, Rh, apex1]), isLight ? '#b45309' : '#ca8a04', edge);
-                pushPoly(isoPoly([Lh, Th, apex1]), gold, edge);
-                pushPoly(isoPoly([Rh, Th, apex1]), isLight ? '#92400e' : '#a16207', edge);
-            } else {
-                const podium = box(0, 0, 0, 17, 13, 9);
-                const upper  = box(0.86, 2.5, 9, 11, 9, 9);
-                pushPoly(podium.shadow, shd, null);
-                pushPoly(podium.left, wallL, edge);
-                pushPoly(podium.right, wallR, edge);
-                pushPoly(podium.top, cyanF, cyan);
-
-                pushPoly(upper.left, wallL, cyan);
-                pushPoly(upper.right, wallR, cyan);
-                pushPoly(upper.top, cyan, gold, 1.2);
+            if (LMK) {
+                return LMK.renderLandmark(type, {
+                    cx, cy, S, uf, rot: view.getRotation() || 0,
+                    isLight, spinPt, spinAbout, isoPoly, isoBox
+                }, sf);
             }
-
-            return styles;
+            return null;
         }
     });
 
@@ -474,17 +437,18 @@ window.addEventListener('load', function () {
 
     const bubbleCache = {};
     function bubble(n, stroke) {
-        const key = n + stroke;
+        const isLight = document.documentElement.dataset.theme === 'light';
+        const key = (isLight ? 'L' : 'D') + n + stroke;
         return bubbleCache[key] || (bubbleCache[key] = new ol.style.Style({
             image: new ol.style.Circle({
                 radius: 12 + Math.min(8, Math.floor(n / 3)),
-                fill: new ol.style.Fill({ color: 'rgba(11,15,25,0.92)' }),
+                fill: new ol.style.Fill({ color: isLight ? 'rgba(255,255,255,0.95)' : 'rgba(9,13,22,0.92)' }),
                 stroke: new ol.style.Stroke({ color: stroke, width: 3 })
             }),
             text: new ol.style.Text({
                 text: String(n),
                 font: '700 12px "Chakra Petch", sans-serif',
-                fill: new ol.style.Fill({ color: '#ffffff' })
+                fill: new ol.style.Fill({ color: isLight ? '#0f172a' : '#f8fafc' })
             })
         }));
     }
@@ -512,15 +476,26 @@ window.addEventListener('load', function () {
             return unflatStyles(bubble(inner.length, stroke));
         };
     }
+    const hitFillCache = new ol.style.Fill({ color: 'rgba(0,0,0,0.004)' });
     const liftedStyle = (base, kind) => function (f, res) {
-        const out = base(f, res);
         const inner = f.get('features');
-        if (!inner || inner.length !== 1) return out;
-        const lift = liftFor(bTypeOf(inner[0], kind), res);
-        if (!lift) return out;
-        const c = inner[0].getGeometry().getCoordinates();
-        const g = new ol.geom.Point(upPoint(c, lift));
-        return [].concat(out).filter(Boolean).map(function (s) { const k = s.clone(); k.setGeometry(g); return k; });
+        if (!inner || inner.length !== 1) return base(f, res);
+        const srcF = inner[0];
+        const z = view.getZoom() || 0;
+        // Zoom >= 14: 2.5D buildings are shown, so hide floating SVG pins by default!
+        // Keep an invisible hit-target circle anchored at the building center so clicks/hovers stay exact.
+        if (z >= B_MIN_ZOOM) {
+            const c = srcF.getGeometry().getCoordinates();
+            const vc = visualCenter(c, srcF, kind, res);
+            const hLift = kind === 'inap' && isInapSubordinatePad() ? 0 : getBuildingHeight(srcF, kind) * 0.42 * bScale(res) * tiltUnflatten();
+            const hitPt = new ol.geom.Point(upPoint(vc, hLift));
+            const hitR = kind === 'inap' ? (isInapSubordinatePad() ? 10 : 14) : 18;
+            return new ol.style.Style({
+                geometry: hitPt,
+                image: new ol.style.Circle({ radius: hitR, fill: hitFillCache })
+            });
+        }
+        return base(f, res);
     };
     wisataLayer.setStyle(liftedStyle(clusterStyleFor(origWisataStyle, '#00e5ff'), 'wisata'));
     penginapanLayer.setStyle(liftedStyle(clusterStyleFor(origInapStyle, '#ff2a5f'), 'inap'));
@@ -814,24 +789,61 @@ window.addEventListener('load', function () {
     });
 
     let lastHovered = null;
+    let mapHoveredFeat = null;
+    let listHoveredFeat = null;
+    function syncHoverFeature() {
+        hoverSource.clear();
+        const active = listHoveredFeat || mapHoveredFeat;
+        if (!active) return;
+        const sf = active.f;
+        const kind = active.kind || 'wisata';
+        // Avoid duplicating the pin that's already highlighted brightly on linkLayer
+        if (!listHoveredFeat && selected && selected.f === sf && selected.kind === kind) return;
+        const label = kind === 'inap'
+            ? String(sf.get('nama_penginapan') || '')
+            : String(sf.get('nama_tempat') || '');
+        hoverSource.addFeature(new ol.Feature({
+            geometry: new ol.geom.Point(sf.getGeometry().getCoordinates()),
+            src: sf,
+            kind: kind,
+            label: label
+        }));
+    }
     function clearHover() {
         hoverBadge.classList.remove('visible');
         if (lastHovered) { highlightSource.clear(); lastHovered = null; }
+        if (mapHoveredFeat) { mapHoveredFeat = null; syncHoverFeature(); }
     }
 
     map.on('pointermove', function (evt) {
         if (evt.dragging) { hoverBadge.classList.remove('visible'); return; }
 
-        let foundDistrict = null, foundPoint = false;
-        map.forEachFeatureAtPixel(map.getEventPixel(evt.originalEvent), function () {
-            foundPoint = true;
-        }, { hitTolerance: 8, layerFilter: l => l === wisataLayer || l === penginapanLayer });
+        let foundDistrict = null, foundPt = null, foundKind = null;
+        const px = map.getEventPixel(evt.originalEvent);
+        map.forEachFeatureAtPixel(px, function (feature, layer) {
+            if (foundPt) return;
+            const inner = feature.get('features');
+            if (!inner || inner.length === 1) {
+                foundPt = inner ? inner[0] : feature;
+                foundKind = layer === wisataLayer ? 'wisata' : 'inap';
+            }
+        }, { hitTolerance: 10, layerFilter: l => l === wisataLayer || l === penginapanLayer });
 
-        map.forEachFeatureAtPixel(map.getEventPixel(evt.originalEvent), function (feature) {
+        map.forEachFeatureAtPixel(px, function (feature) {
             if (!foundDistrict) foundDistrict = feature;
         }, { layerFilter: l => l === boundaryLayer });
 
-        map.getTargetElement().style.cursor = foundPoint ? 'pointer' : '';
+        map.getTargetElement().style.cursor = foundPt ? 'pointer' : '';
+
+        if (foundPt && (view.getZoom() || 0) >= B_MIN_ZOOM) {
+            if (!mapHoveredFeat || mapHoveredFeat.f !== foundPt || mapHoveredFeat.kind !== foundKind) {
+                mapHoveredFeat = { f: foundPt, kind: foundKind };
+                syncHoverFeature();
+            }
+        } else if (mapHoveredFeat) {
+            mapHoveredFeat = null;
+            syncHoverFeature();
+        }
 
         if (foundDistrict) {
             const distName = foundDistrict.get('WADMKK') || foundDistrict.get('NAMOBJ');
@@ -847,7 +859,8 @@ window.addEventListener('load', function () {
                 lastHovered = foundDistrict;
             }
         } else {
-            clearHover();
+            hoverBadge.classList.remove('visible');
+            if (lastHovered) { highlightSource.clear(); lastHovered = null; }
         }
     });
     map.getViewport().addEventListener('mouseleave', clearHover);
@@ -967,45 +980,64 @@ window.addEventListener('load', function () {
 
     const linkSource = new ol.source.Vector();
     let pulseT = 0;
+    const isReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const linkLayer =
     new ol.layer.Vector({
         source: linkSource, map: map, zIndex: 200,
         style: function (f) {
             const kind = f.get('kind');
+            const T = th();
             if (kind === 'line') {
-                return new ol.style.Style({ stroke: new ol.style.Stroke({ color: '#ff2a5f', width: 2, lineDash: [8, 8] }) });
+                return new ol.style.Style({
+                    stroke: new ol.style.Stroke({ color: T.accent, width: 2.2, lineDash: [8, 8], lineDashOffset: isReducedMotion() ? 0 : -pulseT * 16 })
+                });
             }
             if (kind === 'route') {
                 return [
-                    new ol.style.Style({ stroke: new ol.style.Stroke({ color: 'rgba(11,15,25,0.85)', width: 6 }) }),
-                    new ol.style.Style({ stroke: new ol.style.Stroke({ color: '#ff2a5f', width: 3 }) })
+                    new ol.style.Style({ stroke: new ol.style.Stroke({ color: T.routeCasing, width: 7, lineCap: 'round', lineJoin: 'round' }) }),
+                    new ol.style.Style({ stroke: new ol.style.Stroke({ color: T.accent, width: 3.6, lineCap: 'round', lineJoin: 'round' }) }),
+                    new ol.style.Style({ stroke: new ol.style.Stroke({ color: T.routeDash, width: 2, lineCap: 'round', lineDash: [10, 14], lineDashOffset: isReducedMotion() ? 0 : -pulseT * 24 }) })
                 ];
             }
             if (kind === 'wisata') {
-                return new ol.style.Style({ image: new ol.style.Circle({
-                    radius: 16,
-                    stroke: new ol.style.Stroke({ color: th().cyan, width: 4 }),
-                    fill: new ol.style.Fill({ color: th().cyanFill2 })
-                }) });
+                const alpha = Math.max(0, 1 - pulseT);
+                return [
+                    new ol.style.Style({ image: new ol.style.Circle({
+                        radius: 16,
+                        stroke: new ol.style.Stroke({ color: T.cyan, width: 3.5 }),
+                        fill: new ol.style.Fill({ color: T.cyanFill2 })
+                    }) }),
+                    new ol.style.Style({ image: new ol.style.RegularShape({
+                        points: 4,
+                        radius: 19 + (isReducedMotion() ? 0 : pulseT * 12),
+                        angle: 0,
+                        stroke: new ol.style.Stroke({ color: document.documentElement.dataset.theme === 'light' ? 'rgba(180,83,9,' + alpha + ')' : 'rgba(245,197,66,' + alpha + ')', width: 2 })
+                    }) })
+                ];
             }
+            const accentRgba = document.documentElement.dataset.theme === 'light'
+                ? 'rgba(225,29,72,' + (1 - pulseT) + ')'
+                : 'rgba(255,42,95,' + (1 - pulseT) + ')';
             return [
                 new ol.style.Style({
                     image: new ol.style.Circle({
                         radius: 15,
-                        stroke: new ol.style.Stroke({ color: '#ff2a5f', width: 4 }),
-                        fill: new ol.style.Fill({ color: 'rgba(255,42,95,0.25)' })
+                        stroke: new ol.style.Stroke({ color: T.accent, width: 3.5 }),
+                        fill: new ol.style.Fill({ color: T.accentFill })
                     }),
                     text: new ol.style.Text({
-                        text: f.get('label'), offsetY: -34,
+                        text: f.get('label'),
+                        offsetY: f.get('labelOffsetY') != null ? f.get('labelOffsetY') : -34,
                         font: '700 12px "Chakra Petch", sans-serif',
-                        fill: new ol.style.Fill({ color: '#ffffff' }),
-                        backgroundFill: new ol.style.Fill({ color: '#0b0f19' }),
-                        padding: [3, 6, 3, 6]
+                        fill: new ol.style.Fill({ color: T.labelInk }),
+                        backgroundFill: new ol.style.Fill({ color: T.labelBg }),
+                        backgroundStroke: new ol.style.Stroke({ color: T.accent, width: 1 }),
+                        padding: [4, 7, 4, 7]
                     })
                 }),
                 new ol.style.Style({ image: new ol.style.Circle({
-                    radius: 15 + pulseT * 16,
-                    stroke: new ol.style.Stroke({ color: 'rgba(255,42,95,' + (1 - pulseT) + ')', width: 2 })
+                    radius: 15 + (isReducedMotion() ? 0 : pulseT * 15),
+                    stroke: new ol.style.Stroke({ color: accentRgba, width: 2 })
                 }) })
             ];
         }
@@ -1021,9 +1053,11 @@ window.addEventListener('load', function () {
         const icon = srcF ? unflatStyles(typeof origSt === 'function' ? origSt(srcF, res) : origSt) : [];
         const arr = [].concat(icon, unflatStyles(out)).filter(Boolean);
         const c = f.getGeometry().getCoordinates();
-        const lift = liftFor(bTypeAt.get((kind === 'wisata' ? 'w' : 'i') + c.join(',')), res);
-        if (!lift) return arr;
-        const g = new ol.geom.Point(upPoint(c, lift));
+        const key = (kind === 'wisata' ? 'w' : 'i') + c.join(',');
+        const targetF = srcF || featAt.get(key) || bTypeAt.get(key);
+        const vc = visualCenter(c, targetF, kind, res);
+        const lift = liftFor(targetF, kind, res);
+        const g = lift ? new ol.geom.Point(upPoint(vc, lift)) : new ol.geom.Point(vc);
         return [].concat(arr).filter(Boolean).map(function (s) { const k = s.clone(); k.setGeometry(g); return k; });
     });
 
@@ -1216,6 +1250,7 @@ window.addEventListener('load', function () {
                 }
                 linkSource.addFeature(new ol.Feature({
                     geometry: new ol.geom.Point(pc), kind: 'inap', src: n.feat,
+                    labelOffsetY: i === 0 ? -34 : 34,
                     label: (i + 1) + ' · ' + n.name + (n.route ? ' · ' + fmtRoute(n.route) : (n.km ? ' · ' + n.km + ' km' : ''))
                 }));
             });
@@ -1302,43 +1337,59 @@ window.addEventListener('load', function () {
     new ol.layer.Vector({
         source: hoverSource, map: map, zIndex: 150,
         style: function (f) {
-            return new ol.style.Style({
-                image: new ol.style.Circle({
-                    radius: 17,
-                    stroke: new ol.style.Stroke({ color: th().cyan, width: 3 }),
-                    fill: new ol.style.Fill({ color: th().cyanFill2 })
+            const T = th();
+            const isInap = f.get('kind') === 'inap';
+            const ringColor = isInap ? T.accent : T.cyan;
+            const ringFill = isInap ? T.accentFill : T.cyanFill2;
+            return [
+                new ol.style.Style({
+                    image: new ol.style.RegularShape({
+                        points: 4, radius: 19, angle: 0,
+                        stroke: new ol.style.Stroke({ color: T.gold, width: 1.8 })
+                    })
                 }),
-                text: new ol.style.Text({
-                    text: f.get('label'), offsetY: -32,
-                    font: '700 12px "Chakra Petch", sans-serif',
-                    fill: new ol.style.Fill({ color: '#ffffff' }),
-                    backgroundFill: new ol.style.Fill({ color: '#0b0f19' }),
-                    padding: [3, 6, 3, 6]
+                new ol.style.Style({
+                    image: new ol.style.Circle({
+                        radius: 15,
+                        stroke: new ol.style.Stroke({ color: ringColor, width: 2.8 }),
+                        fill: new ol.style.Fill({ color: ringFill })
+                    }),
+                    text: new ol.style.Text({
+                        text: f.get('label'), offsetY: -32,
+                        font: '700 12px "Chakra Petch", sans-serif',
+                        fill: new ol.style.Fill({ color: T.labelInk }),
+                        backgroundFill: new ol.style.Fill({ color: T.labelBg }),
+                        backgroundStroke: new ol.style.Stroke({ color: ringColor, width: 1.2 }),
+                        padding: [4, 7, 4, 7]
+                    })
                 })
-            });
+            ];
         }
     });
     const baseHoverStyle = hoverLayer.getStyle();
     hoverLayer.setStyle(function (f, res) {
-        const arr = unflatStyles(baseHoverStyle(f, res));
+        const kind = f.get('kind') || 'wisata';
+        const srcF = f.get('src');
+        const origSt = kind === 'inap' ? origInapStyle : origWisataStyle;
+        const icon = (srcF && (view.getZoom() || 0) >= B_MIN_ZOOM)
+            ? unflatStyles(typeof origSt === 'function' ? origSt(srcF, res) : origSt)
+            : [];
+        const arr = [].concat(icon, unflatStyles(baseHoverStyle(f, res))).filter(Boolean);
         const c = f.getGeometry().getCoordinates();
-        const lift = liftFor(bTypeAt.get('w' + c.join(',')), res);
-        if (!lift) return arr;
-        const g = new ol.geom.Point(upPoint(c, lift));
+        const key = (kind === 'inap' ? 'i' : 'w') + c.join(',');
+        const targetF = srcF || featAt.get(key) || bTypeAt.get(key);
+        const vc = visualCenter(c, targetF, kind, res);
+        const lift = liftFor(targetF, kind, res);
+        const g = lift ? new ol.geom.Point(upPoint(vc, lift)) : new ol.geom.Point(vc);
         return [].concat(arr).filter(Boolean).map(function (s) { const k = s.clone(); k.setGeometry(g); return k; });
     });
     listEl.addEventListener('mouseover', function (e) {
         const li = e.target.closest('li');
-        hoverSource.clear();
-        if (li && li._f) {
-            hoverSource.addFeature(new ol.Feature({
-                geometry: new ol.geom.Point(li._f.getGeometry().getCoordinates()),
-                label: String(li._f.get('nama_tempat') || '')
-            }));
-        }
+        listHoveredFeat = (li && li._f) ? { f: li._f, kind: 'wisata' } : null;
+        syncHoverFeature();
     });
-    listEl.addEventListener('mouseleave', () => hoverSource.clear());
-    listEl.addEventListener('click', () => hoverSource.clear());
+    listEl.addEventListener('mouseleave', () => { listHoveredFeat = null; syncHoverFeature(); });
+    listEl.addEventListener('click', () => { listHoveredFeat = null; syncHoverFeature(); });
 
     chipsEl.addEventListener('click', function (e) {
         const ch = e.target.closest('.banua-chip');
@@ -1415,9 +1466,15 @@ window.addEventListener('load', function () {
     // 11. DOCK BAWAH
     const dockButtons = bottomDock.querySelectorAll('.banua-btn[data-mode]');
     function setMode(mode) {
+        dockMode = mode;
         dockButtons.forEach(b => b.classList.toggle('active', b.getAttribute('data-mode') === mode));
         wisataLayer.setVisible(mode === 'ALL' || mode === 'WISATA');
         penginapanLayer.setVisible(mode === 'ALL' || mode === 'PENGINAPAN');
+        buildingLayer.changed();
+        wisataLayer.changed();
+        penginapanLayer.changed();
+        linkSource.changed();
+        hoverSource.changed();
     }
     dockButtons.forEach(btn => btn.addEventListener('click', () => setMode(btn.getAttribute('data-mode'))));
 
@@ -1479,7 +1536,7 @@ window.addEventListener('load', function () {
             btn.querySelector('i').className = 'fas ' + (mode === 'dark' ? 'fa-sun' : 'fa-moon');
             btn.title = mode === 'dark' ? 'Ganti ke mode terang' : 'Ganti ke mode gelap';
         }
-        [boundaryLayer, landShadowLayer, roadLayer, buildingLayer,
+        [boundaryLayer, landShadowLayer, roadLayer, buildingLayer, wisataLayer, penginapanLayer,
          highlightSource, dimSource, extrudeSource, linkSource, hoverSource].forEach(x => x.changed());
         if (save) { try { localStorage.setItem('banua-theme', mode); } catch (e) {} }
     }

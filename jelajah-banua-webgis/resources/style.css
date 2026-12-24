@@ -1378,7 +1378,10 @@ body, #map {
 :root[data-theme="light"] .banua-back,
 :root[data-theme="light"] #banua-search-x,
 :root[data-theme="light"] #banua-region-select option,
-:root[data-theme="light"] #banua-hover-badge { color: var(--banua-ink); }
+:root[data-theme="light"] #banua-hover-badge {
+    color: var(--banua-ink);
+    box-shadow: 5px 5px 0px rgba(14, 116, 144, 0.25);
+}
 
 :root[data-theme="light"] .banua-chip { background: rgba(241, 245, 249, 0.9); }
 :root[data-theme="light"] .banua-near { background: linear-gradient(90deg, rgba(225, 29, 72, 0.1), rgba(248, 250, 252, 0.9)); }
@@ -2050,6 +2053,36 @@ body, #map {
 }
 :root[data-theme="light"] .banua-rail-btn:not(.active):hover::before {
     background: rgba(14, 116, 144, 0.16);
+}
+
+/* Route distance pill inside nearby cards */
+.banua-near em {
+    padding: 2px 6px;
+    background: rgba(0, 229, 255, 0.10);
+    border: 1px solid rgba(0, 229, 255, 0.28);
+    color: var(--banua-cyan);
+    font-family: var(--font-hud);
+    font-weight: 700;
+}
+:root[data-theme="light"] .banua-near em {
+    background: rgba(14, 116, 144, 0.08);
+    border-color: rgba(14, 116, 144, 0.3);
+    color: var(--banua-cyan);
+}
+
+/* Sharp P3R kinetic reticle focus polish */
+#banua-left-controls .ol-control button:focus-visible,
+.banua-btn:focus-visible,
+.banua-rail-btn:focus-visible {
+    outline: 2px solid var(--banua-gold);
+    outline-offset: 2px;
+}
+
+/* Mobile 390px spacing refinements */
+@media (max-width: 420px) {
+    .banua-title-card { padding: 9px 22px 10px 14px; }
+    .banua-main-title { font-size: 14.5px; }
+    #banua-bottom-dock .banua-btn { padding: 6px 8px; font-size: 10px; }
 }
 
 /* --- F. REDUCED MOTION --- */
