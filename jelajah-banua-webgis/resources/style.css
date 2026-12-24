@@ -1618,3 +1618,454 @@ body, #map {
    ========================================================= */
 .banua-rot-ctl button { display: flex !important; align-items: center; justify-content: center; padding: 0 !important; }
 .banua-rot-ctl svg { display: block; }
+
+/* =========================================================
+13. ANIMASI CAT BERGERAK PANEL KANAN (HOVER & AKTIF)
+   ========================================================= */
+
+/* Sapuan masuk cepat dari kiri ke kanan */
+@keyframes banuaBrushSwipe {
+    0%   { opacity: 0; transform: scaleX(0.16) translateX(-16px) skewX(-16deg); }
+    72%  { opacity: 1; transform: scaleX(1.02) translateX(2px) skewX(-3deg); }
+    100% { opacity: 1; transform: scaleX(1) translateX(0) skewX(0deg); }
+}
+
+/* Gerakan tepian cat utama (4 frame patah-patah khas lukisan tangan) */
+@keyframes banuaPaintMain {
+    0%, 100% {
+        background-position: 0% 0%, 0% 0%;
+        clip-path: polygon(
+            0% 11%, 14% 2%, 34% 7%, 58% 1%, 81% 6%, 99% 0%,
+            96% 24%, 100% 44%, 94% 68%, 98% 86%, 91% 100%,
+            70% 94%, 44% 99%, 18% 93%, 1% 98%, 3% 70%, 0% 42%
+        );
+    }
+    25% {
+        background-position: 18% 35%, 0% 0%;
+        clip-path: polygon(
+            2% 4%, 22% 8%, 45% 0%, 69% 7%, 88% 2%, 97% 10%,
+            100% 34%, 95% 56%, 99% 79%, 94% 96%, 79% 100%,
+            54% 93%, 29% 99%, 8% 92%, 0% 88%, 2% 58%, 0% 25%
+        );
+    }
+    50% {
+        background-position: 36% 72%, 0% 0%;
+        clip-path: polygon(
+            0% 8%, 18% 0%, 40% 6%, 64% 1%, 86% 8%, 100% 3%,
+            95% 29%, 99% 53%, 93% 76%, 97% 97%, 83% 92%,
+            60% 100%, 34% 94%, 11% 99%, 2% 91%, 0% 62%, 3% 33%
+        );
+    }
+    75% {
+        background-position: 12% 50%, 0% 0%;
+        clip-path: polygon(
+            1% 3%, 16% 7%, 38% 1%, 62% 6%, 84% 0%, 98% 7%,
+            96% 32%, 100% 59%, 94% 83%, 96% 99%, 74% 93%,
+            49% 99%, 23% 92%, 4% 98%, 0% 80%, 3% 49%, 0% 18%
+        );
+    }
+}
+
+/* Gerakan lapisan cat bawah (aksen merah-emas, tepian lebih liar) */
+@keyframes banuaPaintSplash {
+    0%, 100% {
+        background-position: 0% 0%, 0% 0%;
+        clip-path: polygon(
+            1% 2%, 20% 9%, 46% 0%, 74% 8%, 94% 1%, 100% 14%,
+            95% 40%, 100% 66%, 93% 91%, 98% 100%, 76% 92%,
+            48% 100%, 21% 91%, 0% 99%, 3% 66%, 0% 32%
+        );
+    }
+    25% {
+        background-position: 24% 60%, 0% 0%;
+        clip-path: polygon(
+            0% 10%, 15% 0%, 39% 8%, 67% 1%, 90% 9%, 99% 2%,
+            94% 28%, 100% 54%, 95% 80%, 99% 96%, 82% 99%,
+            56% 91%, 28% 99%, 3% 92%, 0% 76%, 4% 44%
+        );
+    }
+    50% {
+        background-position: 48% 20%, 0% 0%;
+        clip-path: polygon(
+            2% 0%, 24% 7%, 51% 2%, 78% 9%, 96% 0%, 100% 22%,
+            93% 48%, 99% 74%, 92% 98%, 71% 93%, 43% 100%,
+            17% 92%, 0% 97%, 2% 62%, 0% 30%, 3% 12%
+        );
+    }
+    75% {
+        background-position: 15% 80%, 0% 0%;
+        clip-path: polygon(
+            0% 6%, 18% 1%, 44% 9%, 71% 0%, 92% 7%, 98% 15%,
+            100% 42%, 94% 68%, 99% 92%, 86% 100%, 61% 92%,
+            33% 100%, 9% 93%, 1% 86%, 4% 52%, 0% 22%
+        );
+    }
+}
+
+/* Gerakan cat untuk indikator rail kanan */
+@keyframes banuaRailPaint {
+    0%, 100% {
+        background-position: 0% 0%, 0% 0%;
+        clip-path: polygon(0% 3%, 96% 0%, 100% 26%, 95% 54%, 100% 80%, 96% 100%, 2% 97%, 0% 66%, 4% 34%);
+    }
+    33% {
+        background-position: 20% 45%, 0% 0%;
+        clip-path: polygon(2% 0%, 100% 4%, 95% 32%, 100% 62%, 96% 96%, 0% 100%, 3% 70%, 0% 38%, 3% 14%);
+    }
+    66% {
+        background-position: 40% 80%, 0% 0%;
+        clip-path: polygon(0% 5%, 97% 1%, 100% 36%, 94% 64%, 99% 98%, 3% 95%, 0% 72%, 4% 40%, 0% 18%);
+    }
+}
+
+/* --- A. DAFTAR DESTINASI (.banua-list) --- */
+.banua-list,
+#banua-pane-layers,
+.banua-chips {
+    overflow-x: hidden;
+}
+
+.banua-list li {
+    isolation: isolate;
+    border-left: 0;
+}
+
+.banua-list li .n,
+.banua-list li .k {
+    position: relative;
+    z-index: 2;
+}
+
+.banua-list li:not(.empty):hover,
+.banua-list li.active {
+    background: transparent;
+    border-left: 0;
+    clip-path: none;
+    color: var(--banua-dark);
+}
+
+.banua-list li.active {
+    margin: 3px 0;
+    padding: 10px 34px 10px 16px;
+    animation: none;
+}
+
+/* Sapuan cat utama (cyan -> emas) */
+.banua-list li:not(.empty):hover::before,
+.banua-list li.active::before {
+    content: "";
+    position: absolute;
+    inset: 2px 7px 2px 5px;
+    z-index: 1;
+    pointer-events: none;
+    transform-origin: left center;
+    background-image:
+        repeating-linear-gradient(
+            -4deg,
+            rgba(255, 255, 255, 0.16) 0px,
+            rgba(255, 255, 255, 0.16) 2px,
+            transparent 2px,
+            transparent 6px,
+            rgba(9, 13, 22, 0.13) 6px,
+            rgba(9, 13, 22, 0.13) 8px,
+            transparent 8px,
+            transparent 13px
+        ),
+        linear-gradient(100deg, var(--banua-cyan) 0%, #38bdf8 74%, var(--banua-gold) 100%);
+    background-size: 160% 160%, 100% 100%;
+    animation:
+        banuaBrushSwipe 0.18s cubic-bezier(0.22, 1, 0.36, 1) both,
+        banuaPaintMain 0.48s steps(1, end) infinite;
+}
+
+/* Cipratan cat bawah (aksen merah -> emas) */
+.banua-list li:not(.empty):hover::after,
+.banua-list li.active::after {
+    content: "";
+    position: absolute;
+    inset: 0px 2px 0px 0px;
+    right: 2px;
+    top: 0;
+    z-index: 0;
+    pointer-events: none;
+    transform-origin: left center;
+    font-size: 0;
+    background-image:
+        repeating-linear-gradient(
+            3deg,
+            rgba(255, 255, 255, 0.14) 0px,
+            rgba(255, 255, 255, 0.14) 2px,
+            transparent 2px,
+            transparent 7px
+        ),
+        linear-gradient(105deg, var(--banua-accent) 0%, var(--banua-accent) 52%, var(--banua-gold) 100%);
+    background-size: 150% 150%, 100% 100%;
+    animation:
+        banuaBrushSwipe 0.22s cubic-bezier(0.22, 1, 0.36, 1) 0.03s both,
+        banuaPaintSplash 0.62s steps(1, end) infinite;
+}
+
+/* Item aktif lebih tebal sapuan catnya + panah pindah ke .n::after */
+.banua-list li.active::before {
+    inset: 2px 6px 2px 7px;
+    animation:
+        banuaBrushSwipe 0.22s cubic-bezier(0.22, 1, 0.36, 1) both,
+        banuaPaintMain 0.44s steps(1, end) infinite;
+}
+.banua-list li.active::after {
+    inset: 0px 1px 0px 0px;
+    right: 1px;
+    top: 0;
+    animation:
+        banuaBrushSwipe 0.24s cubic-bezier(0.22, 1, 0.36, 1) 0.02s both,
+        banuaPaintSplash 0.56s steps(1, end) infinite;
+}
+
+.banua-list li.active .n::after {
+    content: "▶";
+    position: absolute;
+    right: -20px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 10px;
+    color: var(--banua-dark);
+}
+
+/* --- B. TAB LAYER (.banua-lay-item) --- */
+.banua-lay-item {
+    position: relative;
+    isolation: isolate;
+    border-left: 0;
+}
+
+.banua-lay-item input,
+.banua-lay-item span {
+    position: relative;
+    z-index: 2;
+}
+
+.banua-lay-item:hover {
+    background: transparent;
+    border-left-color: transparent;
+    color: var(--banua-dark);
+    transform: translateX(3px);
+}
+
+.banua-lay-item:hover input {
+    accent-color: var(--banua-accent);
+}
+
+.banua-lay-item:hover::before {
+    content: "";
+    position: absolute;
+    inset: 2px 5px 2px 4px;
+    z-index: 1;
+    pointer-events: none;
+    transform-origin: left center;
+    background-image:
+        repeating-linear-gradient(
+            -4deg,
+            rgba(255, 255, 255, 0.16) 0px,
+            rgba(255, 255, 255, 0.16) 2px,
+            transparent 2px,
+            transparent 6px
+        ),
+        linear-gradient(100deg, var(--banua-cyan) 0%, #38bdf8 78%, var(--banua-gold) 100%);
+    background-size: 160% 160%, 100% 100%;
+    animation:
+        banuaBrushSwipe 0.18s cubic-bezier(0.22, 1, 0.36, 1) both,
+        banuaPaintMain 0.5s steps(1, end) infinite;
+}
+
+.banua-lay-item:hover::after {
+    content: "";
+    position: absolute;
+    inset: 0px 1px 0px 0px;
+    z-index: 0;
+    pointer-events: none;
+    transform-origin: left center;
+    background-image: linear-gradient(105deg, var(--banua-accent) 0%, var(--banua-gold) 100%);
+    animation:
+        banuaBrushSwipe 0.22s cubic-bezier(0.22, 1, 0.36, 1) 0.03s both,
+        banuaPaintSplash 0.64s steps(1, end) infinite;
+}
+
+/* --- C. CHIP KATEGORI (.banua-chip) --- */
+.banua-chip {
+    isolation: isolate;
+}
+
+.banua-chip:hover,
+.banua-chip.active {
+    background: transparent;
+    border-color: transparent;
+    clip-path: none;
+    color: var(--banua-dark);
+}
+
+.banua-chip:hover::before,
+.banua-chip.active::before {
+    content: "";
+    position: absolute;
+    inset: -1px -2px;
+    z-index: -1;
+    pointer-events: none;
+    transform-origin: left center;
+    background-image:
+        repeating-linear-gradient(
+            -5deg,
+            rgba(255, 255, 255, 0.18) 0px,
+            rgba(255, 255, 255, 0.18) 2px,
+            transparent 2px,
+            transparent 6px
+        ),
+        linear-gradient(110deg, var(--banua-cyan) 0%, #38bdf8 78%, var(--banua-gold) 100%);
+    background-size: 160% 160%, 100% 100%;
+    animation:
+        banuaBrushSwipe 0.16s cubic-bezier(0.22, 1, 0.36, 1) both,
+        banuaPaintMain 0.52s steps(1, end) infinite;
+}
+
+.banua-chip.active::after,
+.banua-chip:hover::after {
+    content: "";
+    position: absolute;
+    inset: -2px -4px -2px -3px;
+    z-index: -2;
+    pointer-events: none;
+    transform-origin: left center;
+    background-image: linear-gradient(110deg, var(--banua-accent) 0%, var(--banua-gold) 100%);
+    animation:
+        banuaBrushSwipe 0.2s cubic-bezier(0.22, 1, 0.36, 1) 0.02s both,
+        banuaPaintSplash 0.66s steps(1, end) infinite;
+}
+
+/* --- D. RAIL KANAN (.banua-rail-ind & .banua-rail-btn) --- */
+.banua-rail-ind {
+    background-image:
+        repeating-linear-gradient(
+            -6deg,
+            rgba(255, 255, 255, 0.16) 0px,
+            rgba(255, 255, 255, 0.16) 2px,
+            transparent 2px,
+            transparent 6px
+        ),
+        linear-gradient(145deg, var(--banua-cyan) 0%, var(--banua-cyan) 76%, var(--banua-gold) 100%);
+    background-size: 160% 160%, 100% 100%;
+    animation: banuaRailPaint 0.54s steps(1, end) infinite;
+}
+
+#banua-rail.panel-collapsed .banua-rail-ind {
+    clip-path: none;
+    animation: none;
+}
+
+.banua-rail-btn {
+    isolation: isolate;
+}
+
+.banua-rail-btn:not(.active):hover {
+    background: transparent;
+}
+
+.banua-rail-btn:not(.active):hover::before {
+    content: "";
+    position: absolute;
+    inset: 4px 5px;
+    z-index: -1;
+    pointer-events: none;
+    background: rgba(0, 229, 255, 0.22);
+    animation: banuaRailPaint 0.5s steps(1, end) infinite;
+}
+
+/* --- E. PENYESUAIAN WARNA MODE TERANG (LIGHT THEME) --- */
+:root[data-theme="light"] .banua-list li:not(.empty):hover,
+:root[data-theme="light"] .banua-list li.active,
+:root[data-theme="light"] .banua-lay-item:hover,
+:root[data-theme="light"] .banua-chip:hover,
+:root[data-theme="light"] .banua-chip.active {
+    background: transparent;
+    color: #ffffff;
+}
+
+:root[data-theme="light"] .banua-list li.empty:hover {
+    background: transparent;
+    color: inherit;
+}
+
+:root[data-theme="light"] .banua-list li:not(.empty):hover::before,
+:root[data-theme="light"] .banua-list li.active::before,
+:root[data-theme="light"] .banua-lay-item:hover::before,
+:root[data-theme="light"] .banua-chip:hover::before,
+:root[data-theme="light"] .banua-chip.active::before {
+    background-image:
+        repeating-linear-gradient(
+            -4deg,
+            rgba(255, 255, 255, 0.16) 0px,
+            rgba(255, 255, 255, 0.16) 2px,
+            transparent 2px,
+            transparent 6px,
+            rgba(15, 23, 42, 0.14) 6px,
+            rgba(15, 23, 42, 0.14) 8px,
+            transparent 8px,
+            transparent 13px
+        ),
+        linear-gradient(100deg, #0e7490 0%, #0c6a85 76%, #b45309 100%);
+}
+
+:root[data-theme="light"] .banua-list li:not(.empty):hover::after,
+:root[data-theme="light"] .banua-list li.active::after,
+:root[data-theme="light"] .banua-lay-item:hover::after,
+:root[data-theme="light"] .banua-chip:hover::after,
+:root[data-theme="light"] .banua-chip.active::after {
+    background-image:
+        repeating-linear-gradient(
+            3deg,
+            rgba(255, 255, 255, 0.14) 0px,
+            rgba(255, 255, 255, 0.14) 2px,
+            transparent 2px,
+            transparent 7px
+        ),
+        linear-gradient(105deg, #e11d48 0%, #e11d48 54%, #b45309 100%);
+}
+
+:root[data-theme="light"] .banua-list li.active .n::after {
+    color: #ffffff;
+}
+
+:root[data-theme="light"] .banua-rail-ind {
+    background-image:
+        repeating-linear-gradient(
+            -6deg,
+            rgba(255, 255, 255, 0.15) 0px,
+            rgba(255, 255, 255, 0.15) 2px,
+            transparent 2px,
+            transparent 6px
+        ),
+        linear-gradient(145deg, #0e7490 0%, #0c6a85 76%, #b45309 100%);
+}
+
+:root[data-theme="light"] .banua-rail-btn:not(.active):hover {
+    background: transparent;
+}
+:root[data-theme="light"] .banua-rail-btn:not(.active):hover::before {
+    background: rgba(14, 116, 144, 0.16);
+}
+
+/* --- F. REDUCED MOTION --- */
+@media (prefers-reduced-motion: reduce) {
+    .banua-list li:not(.empty):hover::before,
+    .banua-list li:not(.empty):hover::after,
+    .banua-list li.active::before,
+    .banua-list li.active::after,
+    .banua-lay-item:hover::before,
+    .banua-lay-item:hover::after,
+    .banua-chip:hover::before,
+    .banua-chip:hover::after,
+    .banua-chip.active::before,
+    .banua-chip.active::after,
+    .banua-rail-ind,
+    .banua-rail-btn:not(.active):hover::before {
+        animation: none !important;
+    }
+}
