@@ -299,35 +299,50 @@ window.addEventListener('load', function () {
     let dockMode = 'ALL';
 
     const isInapSubordinatePad = () => dockMode === 'ALL' && (view.getZoom() || 0) < INAP_FULL_ZOOM;
-    const lmkOptsFor = kind => kind === 'inap' ? { subordinatePad: isInapSubordinatePad() } : null;
+    const isSelectedOrRouteFeat = (sf, kind) => {
+        if (!selected || !sf) return false;
+        if (selected.kind === kind && selected.f === sf) return true;
+        if (selected.kind === 'wisata' && kind === 'inap' && selected.nearby) {
+            return selected.nearby.some(n => n.feat === sf);
+        }
+        return false;
+    };
+    const lmkOptsFor = (kind, forced) => (kind === 'inap' && !forced) ? { subordinatePad: isInapSubordinatePad() } : null;
 
-    const bTypeOf = (f, kind) => LMK ? LMK.getKeyOf(f, kind, lmkOptsFor(kind)) : (kind === 'inap' ? 'inap' : null);
-    function getBuildingHeight(feature, kind) {
+    const bTypeOf = (f, kind) => {
+        const forced = isSelectedOrRouteFeat(f, kind);
+        return LMK ? LMK.getKeyOf(f, kind, lmkOptsFor(kind, forced)) : (kind === 'inap' ? 'inap' : null);
+    };
+    function getBuildingHeight(feature, kind, forced) {
         if (!feature) return 0;
-        if (LMK) return LMK.getBuildingHeight(feature, kind, lmkOptsFor(kind));
+        const isF = forced != null ? forced : (typeof feature === 'object' ? isSelectedOrRouteFeat(feature, kind) : false);
+        if (LMK) return LMK.getBuildingHeight(feature, kind, lmkOptsFor(kind, isF));
         const bt = typeof feature === 'string' ? feature : bTypeOf(feature, kind);
         return ({ inap: 27, religi: 26, budaya: 17, wisata: 18 })[bt] || 0;
     }
-    function bScale(res) {
+    function bScale(res, forceShow) {
         const z = view.getZoom() || 0;
+        if (z < B_MIN_ZOOM && forceShow) {
+            return res * 1.05 / tiltParams(z).k;
+        }
         const d = Math.max(0, z - B_MIN_ZOOM);
         const grow = Math.min(1, 0.5 + d);
         const px = Math.min(1.7, 1.0 + d * 0.35);
         return res * px * grow / tiltParams(z).k;
     }
-    function liftFor(featureOrKey, kind, res) {
+    function liftFor(featureOrKey, kind, res, forceShow) {
         const z = view.getZoom() || 0;
-        if (!featureOrKey || z < B_MIN_ZOOM) return 0;
-        const h = getBuildingHeight(featureOrKey, kind);
+        if (!featureOrKey || (z < B_MIN_ZOOM && !forceShow)) return 0;
+        const h = getBuildingHeight(featureOrKey, kind, forceShow);
         if (!h) return 0;
         const k = tiltParams(z).k;
-        return (h * bScale(res) + ICON_FLOAT * res / k) * tiltUnflatten();
+        return (h * bScale(res, forceShow) + ICON_FLOAT * res / k) * tiltUnflatten();
     }
-    function visualCenter(c, featureOrKey, kind, res) {
-        if (!LMK || (view.getZoom() || 0) < B_MIN_ZOOM) return c;
+    function visualCenter(c, featureOrKey, kind, res, forceShow) {
+        if (!LMK || ((view.getZoom() || 0) < B_MIN_ZOOM && !forceShow)) return c;
         const off = LMK.getVisualOffset(featureOrKey, kind);
         if (!off || (!off.dx && !off.dy)) return c;
-        const S = bScale(res);
+        const S = bScale(res, forceShow);
         return spinPt([c[0] + off.dx * S, c[1] + off.dy * S], c);
     }
 
@@ -380,27 +395,30 @@ window.addEventListener('load', function () {
         map: map,
         zIndex: 16,
         renderOrder: function (a, b) {
-            const ka = a.get('kind') === 'inap' && isInapSubordinatePad() ? -1 : 0;
-            const kb = b.get('kind') === 'inap' && isInapSubordinatePad() ? -1 : 0;
-            if (ka !== kb) return ka - kb;
+            const fa = isSelectedOrRouteFeat(a.get('src'), a.get('kind')) ? 1 : (a.get('kind') === 'inap' && isInapSubordinatePad() ? -1 : 0);
+            const fb = isSelectedOrRouteFeat(b.get('src'), b.get('kind')) ? 1 : (b.get('kind') === 'inap' && isInapSubordinatePad() ? -1 : 0);
+            if (fa !== fb) return fa - fb;
             const r = view.getRotation() || 0, ux = -Math.sin(r), uy = Math.cos(r);
             const ca = a.getGeometry().getCoordinates(), cb = b.getGeometry().getCoordinates();
             return (cb[0] * ux + cb[1] * uy) - (ca[0] * ux + ca[1] * uy);
         },
         style: function (f, res) {
             const z = view.getZoom() || 0;
-            if (z < B_MIN_ZOOM) return null;
             const sf = f.get('src');
             const kind = f.get('kind');
-            if (kind === 'inap') {
-                if (!penginapanLayer.getVisible()) return null;
-            } else if (!wisataLayer.getVisible() || (sf && state.cat !== 'ALL' && catOf(sf) !== state.cat)) return null;
+            const forced = isSelectedOrRouteFeat(sf, kind);
+            if (z < B_MIN_ZOOM && !forced) return null;
+            if (!forced) {
+                if (kind === 'inap') {
+                    if (!penginapanLayer.getVisible()) return null;
+                } else if (!wisataLayer.getVisible() || (sf && state.cat !== 'ALL' && catOf(sf) !== state.cat)) return null;
+            }
 
-            const S = bScale(res);
+            const S = bScale(res, forced);
             const uf = tiltUnflatten();
             const isLight = document.documentElement.dataset.theme === 'light';
             const type = (kind === 'inap' && LMK)
-                ? LMK.getKeyOf(sf, 'inap', lmkOptsFor('inap'))
+                ? LMK.getKeyOf(sf, 'inap', lmkOptsFor('inap', forced))
                 : f.get('bType');
             const [cx, cy] = f.getGeometry().getCoordinates();
 
@@ -524,7 +542,8 @@ window.addEventListener('load', function () {
     const MENUS = [
         { id: 'explore', icon: 'fa-compass', label: 'Jelajah', title: 'JELAJAHI' },
         { id: 'layers', icon: 'fa-clone', label: 'Layer', title: 'LAYER PETA' },
-        { id: 'legend', icon: 'fa-list', label: 'Legenda', title: 'LEGENDA' }
+        { id: 'legend', icon: 'fa-list', label: 'Legenda', title: 'LEGENDA' },
+        { id: 'about', icon: 'fa-info-circle', label: 'Tentang', title: 'TENTANG' }
     ];
 
     const rightCol = document.createElement('div');
@@ -535,12 +554,12 @@ window.addEventListener('load', function () {
             <div class="banua-pane" id="banua-pane-explore">
                 <div class="banua-search" id="banua-search-wrap">
                     <i class="fas fa-search"></i>
-                    <input type="text" id="banua-search" placeholder="Cari nama wisata..." autocomplete="off" spellcheck="false">
-                    <button id="banua-search-x" title="Hapus pencarian">✕</button>
+                    <input type="text" id="banua-search" placeholder="Cari destinasi wisata..." autocomplete="off" spellcheck="false" aria-label="Cari destinasi wisata">
+                    <button id="banua-search-x" type="button" title="Hapus pencarian" aria-label="Hapus pencarian">✕</button>
                 </div>
                 <div class="banua-field">
                     <span class="banua-filter-label">WILAYAH //</span>
-                    <select id="banua-region-select"><option value="ALL">Seluruh Kalimantan Selatan</option></select>
+                    <select id="banua-region-select" aria-label="Filter wilayah"><option value="ALL">Seluruh Kalimantan Selatan</option></select>
                 </div>
                 <div class="banua-chips" id="banua-chips"></div>
                 <div class="banua-stats">
@@ -552,9 +571,30 @@ window.addEventListener('load', function () {
             </div>
             <div class="banua-pane" id="banua-pane-layers"></div>
             <div class="banua-pane" id="banua-pane-legend"></div>
+            <div class="banua-pane" id="banua-pane-about">
+                <div class="banua-about-card">
+                    <span class="banua-lay-group">Profil Proyek</span>
+                    <h3>Jelajah Banua WebGIS</h3>
+                    <p>Peta interaktif destinasi wisata dan penginapan di Kalimantan Selatan, lengkap dengan harga tiket, jam buka, dan rute jalan OSRM ke dua penginapan terdekat.</p>
+                    <dl class="banua-meta banua-about-dl">
+                        <dt>Kelompok</dt><dd>ReBanua</dd>
+                        <dt>Anggota</dt><dd>Dillon Riffa Harits<br>Muhammad Rizky Ramadhani</dd>
+                        <dt>Mata Kuliah</dt><dd>Geoinformatika</dd>
+                        <dt>Dosen</dt><dd>Erika Maulidya, S.Kom., M.Kom.</dd>
+                        <dt>Asisten</dt><dd>Muhammad Ryan Rizky Rahmadi, S.Kom.</dd>
+                    </dl>
+                    <span class="banua-lay-group">Sumber Data</span>
+                    <ul class="banua-about-src">
+                        <li>Batas Kabupaten/Kota: RBI BIG via <a href="https://www.indonesia-geospasial.com/2020/01/shp-rbi-provinsi-kalimantan-selatan.html" target="_blank" rel="noopener noreferrer">Indonesia Geospasial</a></li>
+                        <li>Rute jalan: <a href="https://project-osrm.org" target="_blank" rel="noopener">OSRM</a> &amp; &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></li>
+                        <li>Dibangun dengan QGIS &amp; OpenLayers.</li>
+                    </ul>
+                    <button class="banua-about-open-btn" id="banua-reopen-landing" type="button">Buka Layar Pembuka ↗</button>
+                </div>
+            </div>
         </div>
         <div id="banua-rail">
-            ${MENUS.map(m => '<button class="banua-rail-btn" data-menu="' + m.id + '" title="' + m.title + '"><i class="fas ' + m.icon + '"></i><span>' + m.label + '</span></button>').join('')}
+            ${MENUS.map(m => '<button class="banua-rail-btn" type="button" data-menu="' + m.id + '" title="' + m.title + '" aria-label="' + m.title + '"><i class="fas ' + m.icon + '"></i><span>' + m.label + '</span></button>').join('')}
         </div>
     `;
     document.body.appendChild(rightCol);
@@ -661,7 +701,7 @@ window.addEventListener('load', function () {
         }
         const wasCollapsed = panel.classList.contains('collapsed');
         currentMenu = id;
-        panel.dataset.watermark = id === 'explore' ? 'JELAJAH' : id === 'layers' ? 'LAYER' : 'LEGENDA';
+        panel.dataset.watermark = id === 'explore' ? 'JELAJAH' : id === 'layers' ? 'LAYER' : id === 'about' ? 'TENTANG' : 'LEGENDA';
         panel.classList.remove('collapsed');
         rail.classList.remove('panel-collapsed');
         MENUS.forEach(m => document.getElementById('banua-pane-' + m.id).classList.toggle('on', m.id === id));
@@ -682,13 +722,30 @@ window.addEventListener('load', function () {
     hoverBadge.id = 'banua-hover-badge';
     document.body.appendChild(hoverBadge);
 
+    const ASTROLABE_SVG =
+        '<svg viewBox="0 0 220 220" fill="none" stroke="currentColor" aria-hidden="true">' +
+        '<circle cx="110" cy="110" r="102" stroke-width="0.9" stroke-dasharray="4 6" opacity="0.65"/>' +
+        '<circle cx="110" cy="110" r="84" stroke-width="1.2" opacity="0.9"/>' +
+        '<circle cx="110" cy="110" r="62" stroke-width="0.7" opacity="0.55"/>' +
+        '<circle cx="110" cy="110" r="24" stroke-width="1" stroke-dasharray="2 3" opacity="0.7"/>' +
+        '<line x1="110" y1="0" x2="110" y2="220" stroke-width="0.7" opacity="0.45"/>' +
+        '<line x1="0" y1="110" x2="220" y2="110" stroke-width="0.7" opacity="0.45"/>' +
+        '<line x1="32" y1="32" x2="188" y2="188" stroke-width="0.5" opacity="0.28"/>' +
+        '<line x1="188" y1="32" x2="32" y2="188" stroke-width="0.5" opacity="0.28"/>' +
+        '<polygon points="110,12 117,32 110,27 103,32" fill="currentColor" stroke="none" opacity="0.8"/>' +
+        '<polygon points="110,208 117,188 110,193 103,188" fill="currentColor" stroke="none" opacity="0.45"/>' +
+        '<circle cx="110" cy="110" r="3" fill="currentColor" stroke="none" opacity="0.85"/>' +
+        '</svg>';
+
     const bottomDock = document.createElement('div');
     bottomDock.id = 'banua-bottom-dock';
+    bottomDock.setAttribute('role', 'group');
+    bottomDock.setAttribute('aria-label', 'Filter tampilan peta');
     bottomDock.innerHTML = `
-        <button class="banua-btn active" data-mode="ALL"><span><i class="lg">Semua Titik</i><i class="sm">Semua</i></span></button>
-        <button class="banua-btn" data-mode="WISATA"><span><i class="lg">Destinasi Wisata</i><i class="sm">Wisata</i></span></button>
-        <button class="banua-btn" data-mode="PENGINAPAN"><span><i class="lg">Penginapan</i><i class="sm">Penginapan</i></span></button>
-        <button class="banua-btn reset-btn" id="banua-reset-view"><span><i class="lg">Reset Peta</i><i class="sm">Reset</i></span></button>
+        <button class="banua-btn active" data-mode="ALL" type="button"><span><i class="lg">Semua Titik</i><i class="sm">Semua</i></span></button>
+        <button class="banua-btn" data-mode="WISATA" type="button"><span><i class="lg">Destinasi Wisata</i><i class="sm">Wisata</i></span></button>
+        <button class="banua-btn" data-mode="PENGINAPAN" type="button"><span><i class="lg">Penginapan</i><i class="sm">Inap</i></span></button>
+        <button class="banua-btn reset-btn" id="banua-reset-view" type="button"><span><i class="lg">Reset Peta</i><i class="sm">Reset</i></span></button>
     `;
     document.body.appendChild(bottomDock);
 
@@ -716,8 +773,8 @@ window.addEventListener('load', function () {
         wipe.querySelector('.banua-wipe-text').textContent = next === 'light' ? 'MODE TERANG' : 'MODE GELAP';
         void wipe.offsetWidth;
         wipe.classList.add('run');
-        setTimeout(() => applyTheme(next, true), 520);
-        setTimeout(() => { wipe.className = ''; themeBusy = false; }, 940);
+        setTimeout(() => applyTheme(next, true), 310);
+        setTimeout(() => { wipe.className = ''; themeBusy = false; }, 680);
     }
 
     themeCtl.querySelector('button').addEventListener('click', function () {
@@ -731,6 +788,22 @@ window.addEventListener('load', function () {
         });
     }
 
+    function localizeControls() {
+        document.querySelectorAll('#banua-left-controls .ol-control button').forEach(function (b) {
+            if (b.id === 'banua-theme-btn' || b.dataset.rot) return;
+            const cls = b.className + ' ' + (b.parentElement ? b.parentElement.className : '');
+            let tip = '';
+            if (/zoom-in/i.test(cls)) tip = 'Perbesar peta';
+            else if (/zoom-out/i.test(cls)) tip = 'Perkecil peta';
+            else if (/geolocate/i.test(cls) || /fa-crosshairs|fa-location/i.test(b.innerHTML)) tip = 'Lokasi saya';
+            else if (/measure/i.test(cls) || /fa-ruler/i.test(b.innerHTML)) tip = 'Ukur jarak atau luas';
+            if (tip) {
+                b.title = tip;
+                b.setAttribute('aria-label', tip);
+            }
+        });
+    }
+
     let tries = 0;
     const moveTimer = setInterval(function () {
         removeSearchControls();
@@ -738,6 +811,7 @@ window.addEventListener('load', function () {
             const skip = ctrl.classList.contains('ol-attribution') || ctrl.classList.contains('ol-rotate') || ctrl.classList.contains('layer-switcher');
             if (!skip && ctrl.parentElement !== leftDock) leftDock.appendChild(ctrl);
         });
+        localizeControls();
         if (++tries >= 15) clearInterval(moveTimer);
     }, 200);
 
@@ -755,9 +829,12 @@ window.addEventListener('load', function () {
 
     // 4. PADDING & AREA PETA YANG TIDAK TERTUTUP PANEL
     function viewPad() {
-        if (isMobile()) return [150, 20, 230, 20];
-        const rightW = panel.classList.contains('collapsed') ? rail.offsetWidth : rightCol.offsetWidth;
-        return [90, rightW + 60, 120, leftCol.offsetWidth + 50];
+        if (isMobile()) return [210, 24, 150, 24];
+        const leftOpen = detailEl && detailEl.innerHTML.trim() !== '';
+        const rightOpen = !panel.classList.contains('collapsed');
+        const leftW = leftOpen ? Math.max(400, (leftCol.offsetLeft || 60) + (leftCol.offsetWidth || 346) + 90) : (leftCol.offsetLeft || 60) + Math.min(260, leftCol.offsetWidth || 240);
+        const rightW = rightOpen ? Math.max(360, rightCol.offsetWidth || 380) + 90 : (rail.offsetWidth || 65) + 70;
+        return [120, rightW, 130, leftW];
     }
     function visibleExtent() {
         const s = map.getSize(), p = viewPad();
@@ -1055,8 +1132,9 @@ window.addEventListener('load', function () {
         const c = f.getGeometry().getCoordinates();
         const key = (kind === 'wisata' ? 'w' : 'i') + c.join(',');
         const targetF = srcF || featAt.get(key) || bTypeAt.get(key);
-        const vc = visualCenter(c, targetF, kind, res);
-        const lift = liftFor(targetF, kind, res);
+        const forced = isSelectedOrRouteFeat(srcF, kind);
+        const vc = visualCenter(c, targetF, kind, res, forced);
+        const lift = liftFor(targetF, kind, res, forced);
         const g = lift ? new ol.geom.Point(upPoint(vc, lift)) : new ol.geom.Point(vc);
         return [].concat(arr).filter(Boolean).map(function (s) { const k = s.clone(); k.setGeometry(g); return k; });
     });
@@ -1157,52 +1235,139 @@ window.addEventListener('load', function () {
     }
     const row = (label, val) => (val === '' || val == null) ? '' : '<dt>' + label + '</dt><dd>' + val + '</dd>';
 
+    function rankPips(val) {
+        const n = Math.round(parseFloat(val));
+        if (isNaN(n) || n < 1) return '';
+        const cap = Math.min(5, Math.max(1, n));
+        let out = '<span class="banua-pips-wrap"><span class="banua-pips" aria-label="Bintang ' + cap + ' dari 5">';
+        for (let i = 1; i <= 5; i++) out += '<i class="' + (i <= cap ? 'on' : '') + '"></i>';
+        return out + '</span><span class="banua-bintang-lbl">Bintang ' + cap + '</span></span>';
+    }
+
+    function fmtIndexBadge(f, kind) {
+        const raw = kind === 'wisata' ? f.get('id_wisata') : f.get('id_penginapan');
+        const n = Math.round(Number(raw));
+        if (isNaN(n) || n <= 0) return '';
+        return '#' + (n < 10 ? '0' + n : n);
+    }
+
+    const PHOTO_EXT = {
+        'air terjun haratai loksado': 'webp',
+        'bukit birah': 'webp',
+        'bukit manggindang': 'webp',
+        'bukit piani': 'png',
+        'danau seran': 'webp',
+        'danau tanjung puri indah': 'webp',
+        'goa limbuhang haliau': 'png',
+        'gua liang bangkai': 'webp',
+        'kampung arab dan rumah adat banjar sungai kuin': 'png',
+        'kastel d legenda': 'webp',
+        'kawasan cagar budaya rumah lanting': 'webp',
+        'kawasan wisata liang tapah': 'webp',
+        'pantai gedambaan sarang tiung': 'webp',
+        'pantai takisung': 'webp',
+        'puncak hauk': 'webp',
+        'riam hanai waterfall': 'webp',
+        'taman bunga poska': 'webp',
+        'taman labirin pelaihari': 'webp',
+        'trans studio mini duta mall': 'webp',
+        'wisata sungai maranting': 'webp'
+    };
+
+    function photoCandidates(namaTempat) {
+        const key = String(namaTempat || '').trim().toLowerCase();
+        const pref = PHOTO_EXT[key];
+        const exts = pref ? [pref, 'jpg', 'webp', 'png'].filter((v, i, a) => a.indexOf(v) === i) : ['jpg', 'webp', 'png'];
+        return exts.map(e => 'images/' + encodeURIComponent(namaTempat) + '.' + e);
+    }
+
     function renderDetail(f, kind, nearby, from) {
-        let html = '<div class="banua-card">';
         const tagCat = catOf(f);
-        html += '<div class="banua-card-head"><span class="banua-card-tag">' +
+        const idxStr = fmtIndexBadge(f, kind);
+        let html = '<div class="banua-card banua-dossier" data-kind="' + kind + '">';
+        html += '<div class="banua-card-astro" aria-hidden="true">' + ASTROLABE_SVG + '</div>';
+        html += '<div class="banua-card-head">' +
+            (idxStr ? '<span class="banua-card-idx" aria-hidden="true">' + esc(idxStr) + '</span>' : '') +
+            '<span class="banua-card-tag">' +
             (kind === 'wisata' ? 'WISATA' : 'PENGINAPAN') + (tagCat ? ' // ' + esc(tagCat) : '') +
-            '</span><button class="banua-card-x" title="Tutup">✕</button></div>';
-        if (from) html += '<button class="banua-back">← Kembali ke ' + esc(from.f.get('nama_tempat')) + '</button>';
+            '</span><button class="banua-card-x" type="button" title="Tutup" aria-label="Tutup kartu detail">✕</button></div>';
+        if (from) html += '<button class="banua-back" type="button">← Kembali ke ' + esc(from.f.get('nama_tempat')) + '</button>';
         html += '<div class="banua-card-body">';
 
         if (kind === 'wisata') {
             const namaTempat = String(f.get('nama_tempat') || '').trim();
-            const kandidatFoto = [
-                'images/' + encodeURIComponent(namaTempat) + '.jpg',
-                'images/' + encodeURIComponent(namaTempat) + '.webp',
-                'images/' + encodeURIComponent(namaTempat) + '.png'
-            ];
+            const wil = String(f.get('wilayah') || regionOf.get(f) || '').trim();
+            const htmVal = fmtHtm(pick(f, /htm|harga|tiket/i));
+            const jamVal = String(pick(f, /jam/i) || '').trim();
+            const kandidatFoto = photoCandidates(namaTempat);
 
-            html += '<h2 class="banua-card-title">' + esc(namaTempat) + '</h2>';
             html += '<div class="banua-card-photo">' +
                 '<img src="' + kandidatFoto[0] + '" alt="' + esc(namaTempat) + '" loading="lazy" ' +
                 'data-srcs=\'' + JSON.stringify(kandidatFoto) + '\' data-idx="0" ' +
-                'onerror="const s=JSON.parse(this.dataset.srcs),i=+this.dataset.idx+1;if(i<s.length){this.dataset.idx=i;this.src=s[i];}else{this.parentElement.remove();}">' +
+                'onerror="const s=JSON.parse(this.dataset.srcs),i=+this.dataset.idx+1;if(i<s.length){this.dataset.idx=i;this.src=s[i];}else{this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';}">' +
+                '<div class="banua-photo-fallback" style="display:none"><i class="fas fa-compass"></i><span>Foto belum tersedia</span></div>' +
+                (idxStr ? '<span class="banua-photo-code">' + esc(idxStr) + '</span>' : '') +
                 '</div>';
-            html += '<dl class="banua-meta">' +
-                row('Alamat', esc(f.get('alamat'))) +
-                row('Wilayah', esc(f.get('wilayah') || regionOf.get(f) || '')) +
-                row('Harga tiket', esc(fmtHtm(pick(f, /htm|harga|tiket/i)))) +
-                row('Jam buka', esc(pick(f, /jam/i))) +
-                '</dl>';
+
+            html += '<div class="banua-card-chips">' +
+                (tagCat ? '<span class="banua-dchip cat">' + esc(tagCat) + '</span>' : '') +
+                (wil ? '<span class="banua-dchip wil"><i class="fas fa-map-marker-alt"></i> ' + esc(wil) + '</span>' : '') +
+                '</div>';
+
+            html += '<h2 class="banua-card-title">' + esc(namaTempat) + '</h2>';
+
+            if (htmVal || jamVal) {
+                html += '<div class="banua-stat-strip">';
+                if (htmVal) {
+                    html += '<div class="banua-sbox"><span class="lbl">HTM (Rp)</span><b class="val">' + esc(htmVal) + '</b></div>';
+                }
+                if (jamVal) {
+                    html += '<div class="banua-sbox"><span class="lbl">Jam (WITA)</span><b class="val val-sm">' + esc(jamVal) + '</b></div>';
+                }
+                html += '</div>';
+            }
+
+            html += '<dl class="banua-meta">' + row('Alamat', esc(f.get('alamat'))) + '</dl>';
+
             if (nearby.length) {
-                html += '<div class="banua-near-title">Penginapan terdekat' + (nearby.some(n => n.route) ? ' · via jalan' : '') + '</div>';
+                html += '<div class="banua-near-title"><span>Penginapan Terdekat</span>' +
+                    (nearby.some(n => n.route) ? '<em>Via Jalan</em>' : '') + '</div>';
                 nearby.forEach(function (n, i) {
-                    html += '<button class="banua-near" data-i="' + i + '"' + (n.feat ? '' : ' disabled') + '><b>' + (i + 1) +
-                        '</b><span>' + esc(n.name) + '</span><em>' + (n.route ? esc(fmtRoute(n.route)) : (n.km ? esc(n.km) + ' km' : '')) + '</em></button>';
+                    const no = 'NO.0' + (i + 1);
+                    const bVal = n.feat ? pick(n.feat, /bintang/i) : '';
+                    const rVal = n.feat ? pick(n.feat, /rating/i) : '';
+                    const pips = rankPips(bVal);
+                    const rBadge = (rVal !== '' && rVal != null) ? '<span class="banua-near-rat">★ ' + esc(rVal) + '</span>' : '';
+                    const distTxt = n.route ? esc(fmtRoute(n.route)) : (n.km ? esc(n.km) + ' km' : '');
+                    html += '<button class="banua-near banua-sl-card" type="button" data-i="' + i + '"' + (n.feat ? '' : ' disabled') + '>' +
+                        '<div class="bsl-top">' +
+                            '<span class="bsl-no">' + no + '</span>' +
+                            '<span class="bsl-name">' + esc(n.name) + '</span>' +
+                        '</div>' +
+                        '<div class="bsl-bot">' +
+                            '<div class="bsl-rank">' + pips + rBadge + '</div>' +
+                            '<div class="bsl-right">' +
+                                (distTxt ? '<em class="bsl-dist">' + distTxt + '</em>' : '') +
+                                '<span class="bsl-cta">Lihat Rute →</span>' +
+                            '</div>' +
+                        '</div>' +
+                    '</button>';
                 });
             }
         } else {
             const bintang = pick(f, /bintang/i), rating = pick(f, /rating/i);
-            html += '<h2 class="banua-card-title">' + esc(f.get('nama_penginapan')) + '</h2><dl class="banua-meta">' +
-                row('Alamat', esc(f.get('alamat'))) +
-                row('Bintang', bintang === '' ? '' : '<span class="gold">' + stars(bintang) + '</span>') +
-                row('Rating', rating === '' ? '' : '<span class="gold">★ ' + esc(rating) + '</span>') +
-                '</dl>';
+            const pips = rankPips(bintang);
+            html += '<h2 class="banua-card-title">' + esc(f.get('nama_penginapan')) + '</h2>';
+            if (pips || rating !== '') {
+                html += '<div class="banua-stat-strip">' +
+                    (pips ? '<div class="banua-sbox"><span class="lbl">Kelas Hotel</span><b class="val">' + pips + '</b></div>' : '') +
+                    (rating !== '' ? '<div class="banua-sbox"><span class="lbl">Rating</span><b class="val gold">★ ' + esc(rating) + '</b></div>' : '') +
+                    '</div>';
+            }
+            html += '<dl class="banua-meta">' + row('Alamat', esc(f.get('alamat'))) + '</dl>';
         }
 
-        html += '<a class="banua-gmaps-link" target="_blank" rel="noopener" href="' + gmapsUrl(f) + '">Buka rute di Google Maps ↗</a>';
+        html += '<a class="banua-gmaps-link" target="_blank" rel="noopener" href="' + gmapsUrl(f) + '"><span>Lihat Rute di Google Maps ↗</span></a>';
         html += '</div></div>';
         detailEl.innerHTML = html;
     }
@@ -1216,6 +1381,7 @@ window.addEventListener('load', function () {
     function clearSelection() {
         selected = null;
         linkSource.clear();
+        buildingLayer.changed();
         detailEl.innerHTML = '';
         markActive();
     }
@@ -1226,6 +1392,7 @@ window.addEventListener('load', function () {
         if (isCompact() && !panel.classList.contains('collapsed')) {
             panel.classList.add('collapsed'); rail.classList.add('panel-collapsed'); moveInd();
         }
+        if (legend && !legend.classList.contains('collapsed')) legend.classList.add('collapsed');
         const nearby = kind === 'wisata' ? nearbyOf(f) : [];
         linkSource.clear();
         selected = { f: f, kind: kind, from: opts.from || null, nearby: nearby };
@@ -1250,8 +1417,10 @@ window.addEventListener('load', function () {
                 }
                 linkSource.addFeature(new ol.Feature({
                     geometry: new ol.geom.Point(pc), kind: 'inap', src: n.feat,
-                    labelOffsetY: i === 0 ? -34 : 34,
-                    label: (i + 1) + ' · ' + n.name + (n.route ? ' · ' + fmtRoute(n.route) : (n.km ? ' · ' + n.km + ' km' : ''))
+                    labelOffsetY: i === 0 ? -40 : 40,
+                    label: isCompact()
+                        ? (i + 1) + (n.route ? ' · ' + (n.route.d / 1000).toFixed(1) + ' km' : (n.km ? ' · ' + n.km + ' km' : ''))
+                        : (i + 1) + ' · ' + n.name + (n.route ? '\n' + fmtRoute(n.route) : (n.km ? '\n' + n.km + ' km' : ''))
                 }));
             });
         } else {
@@ -1261,6 +1430,7 @@ window.addEventListener('load', function () {
             }));
         }
         startPulse();
+        buildingLayer.changed();
         focusOn(coords, !!opts.zoom);
         markActive();
     }
@@ -1312,14 +1482,18 @@ window.addEventListener('load', function () {
         if (!list.length) {
             const li = document.createElement('li');
             li.className = 'empty';
-            li.textContent = q ? 'Tidak ada wisata dengan nama itu.' : 'Tidak ada destinasi. Ganti wilayah atau kategori.';
+            li.innerHTML = q
+                ? '<i class="fas fa-search"></i><span>Destinasi “' + esc(state.q) + '” tidak ditemukan.<br>Coba kata kunci lain atau hapus pencarian.</span>'
+                : '<i class="fas fa-map"></i><span>Tidak ada destinasi di filter ini. Ganti wilayah atau kategori.</span>';
             listEl.appendChild(li);
             return;
         }
         const frag = document.createDocumentFragment();
-        list.forEach(function (f) {
+        list.forEach(function (f, idx) {
+            const no = 'NO.' + (idx + 1 < 10 ? '0' + (idx + 1) : (idx + 1));
             const li = document.createElement('li');
-            li.innerHTML = '<span class="n">' + esc(f.get('nama_tempat')) + '</span><span class="k">' + esc(catOf(f)) + '</span>';
+            li.innerHTML = '<span class="li-no" aria-hidden="true">' + no + '</span>' +
+                '<div class="li-txt"><span class="n">' + esc(f.get('nama_tempat')) + '</span><span class="k">' + esc(catOf(f)) + '</span></div>';
             li._f = f;
             frag.appendChild(li);
         });
@@ -1378,8 +1552,9 @@ window.addEventListener('load', function () {
         const c = f.getGeometry().getCoordinates();
         const key = (kind === 'inap' ? 'i' : 'w') + c.join(',');
         const targetF = srcF || featAt.get(key) || bTypeAt.get(key);
-        const vc = visualCenter(c, targetF, kind, res);
-        const lift = liftFor(targetF, kind, res);
+        const forced = isSelectedOrRouteFeat(srcF, kind);
+        const vc = visualCenter(c, targetF, kind, res, forced);
+        const lift = liftFor(targetF, kind, res, forced);
         const g = lift ? new ol.geom.Point(upPoint(vc, lift)) : new ol.geom.Point(vc);
         return [].concat(arr).filter(Boolean).map(function (s) { const k = s.clone(); k.setGeometry(g); return k; });
     });
@@ -1533,8 +1708,10 @@ window.addEventListener('load', function () {
         document.documentElement.dataset.theme = mode;
         const btn = document.getElementById('banua-theme-btn');
         if (btn) {
+            const lbl = mode === 'dark' ? 'Ganti ke mode terang' : 'Ganti ke mode gelap';
             btn.querySelector('i').className = 'fas ' + (mode === 'dark' ? 'fa-sun' : 'fa-moon');
-            btn.title = mode === 'dark' ? 'Ganti ke mode terang' : 'Ganti ke mode gelap';
+            btn.title = lbl;
+            btn.setAttribute('aria-label', lbl);
         }
         [boundaryLayer, landShadowLayer, roadLayer, buildingLayer, wisataLayer, penginapanLayer,
          highlightSource, dimSource, extrudeSource, linkSource, hoverSource].forEach(x => x.changed());
@@ -1550,9 +1727,9 @@ window.addEventListener('load', function () {
     const rotCtl = document.createElement('div');
     rotCtl.className = 'ol-control banua-rot-ctl';
     rotCtl.innerHTML =
-        '<button type="button" data-rot="ccw" title="Putar kiri"><svg ' + svgBase + '><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>' +
-        '<button type="button" data-rot="north" title="Kembali ke utara"><svg id="banua-compass" width="18" height="18" viewBox="0 0 24 24"><path d="M12 2 18 14 12 11 6 14Z" fill="#ff2a5f"/><path d="M12 22 6 14 12 11 18 14Z" fill="currentColor"/></svg></button>' +
-        '<button type="button" data-rot="cw" title="Putar kanan"><svg ' + svgBase + '><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>';
+        '<button type="button" data-rot="ccw" title="Putar peta ke kiri" aria-label="Putar peta ke kiri"><svg ' + svgBase + '><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>' +
+        '<button type="button" data-rot="north" title="Kembalikan arah utara" aria-label="Kembalikan arah utara"><svg id="banua-compass" width="18" height="18" viewBox="0 0 24 24"><path d="M12 2 18 14 12 11 6 14Z" fill="#ff2a5f"/><path d="M12 22 6 14 12 11 18 14Z" fill="currentColor"/></svg></button>' +
+        '<button type="button" data-rot="cw" title="Putar peta ke kanan" aria-label="Putar peta ke kanan"><svg ' + svgBase + '><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>';
     leftDock.insertBefore(rotCtl, themeCtl);
     const compassEl = rotCtl.querySelector('#banua-compass');
     function updateCompass() { compassEl.style.transform = 'rotate(' + (view.getRotation() || 0) + 'rad)'; }
@@ -1585,18 +1762,30 @@ window.addEventListener('load', function () {
     const landing = document.createElement('div');
     landing.id = 'banua-landing';
     landing.innerHTML = `
-        <div class="bl-compass-bg"></div>
+        <div class="bl-slash-bg" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="bl-particles" aria-hidden="true"></div>
+        <div class="bl-watermark" aria-hidden="true">BANUA</div>
+        <div class="bl-compass-bg" aria-hidden="true">${ASTROLABE_SVG}</div>
         <div class="bl-bar">
             <button class="banua-btn" id="bl-theme" type="button"><span></span></button>
             <button class="banua-btn" data-bl="skip" type="button"><span>Lewati &rsaquo;</span></button>
         </div>
 
-        <header class="bl-hero">
-            <span class="banua-sub">Kalimantan Selatan // WebGIS</span>
-            <h1 class="bl-title">Jelajah <em>Banua</em></h1>
-            <p class="bl-tagline">Jelajahi banua, temukan tempat singgahnya.</p>
-            <button class="banua-btn active bl-cta" data-bl="enter" type="button"><span>Masuk ke Peta &rarr;</span></button>
-            <button class="bl-scroll" data-bl="scroll" type="button">Gulir untuk tahu lebih lanjut &darr;</button>
+        <header class="bl-hero bl-hero-open">
+            <span class="bl-eyebrow"><b>◆</b> Kalimantan Selatan // WebGIS</span>
+            <h1 class="bl-title">JELAJAH <em>BANUA</em></h1>
+            <p class="bl-tagline">Peta Wisata &amp; Penginapan Kalimantan Selatan</p>
+            <div class="bl-hero-meta" aria-hidden="true">
+                <span><b>${nWisata}</b> Destinasi</span>
+                <i>/</i>
+                <span><b>${nInap}</b> Penginapan</span>
+                <i>/</i>
+                <span><b>${nWilayah}</b> Kab/Kota</span>
+            </div>
+            <div class="bl-cta-row">
+                <button class="banua-btn active bl-cta" data-bl="enter" type="button"><span>Masuk ke Peta &rarr;</span></button>
+                <button class="bl-scroll" data-bl="scroll" type="button">Gulir untuk tahu lebih lanjut &darr;</button>
+            </div>
         </header>
 
         <section class="bl-sec">
@@ -1681,8 +1870,8 @@ window.addEventListener('load', function () {
         wipe.querySelector('.banua-wipe-text').textContent = 'JELAJAH BANUA';
         void wipe.offsetWidth;
         wipe.classList.add('run');
-        setTimeout(finish, 520);
-        setTimeout(() => { wipe.className = ''; themeBusy = false; }, 940);
+        setTimeout(finish, 310);
+        setTimeout(() => { wipe.className = ''; themeBusy = false; }, 680);
     }
 
     landing.addEventListener('click', function (e) {
@@ -1699,14 +1888,10 @@ window.addEventListener('load', function () {
         if (e.key === 'Escape' && landingOpen) closeLanding(false);
     });
 
-    const aboutBtn = document.createElement('button');
-    aboutBtn.className = 'banua-rail-btn banua-about-btn';
-    aboutBtn.title = 'TENTANG';
-    aboutBtn.innerHTML = '<i class="fas fa-info-circle"></i><span>Tentang</span>';
-    rail.appendChild(aboutBtn);
+    const reopenBtn = document.getElementById('banua-reopen-landing');
+    if (reopenBtn) reopenBtn.addEventListener('click', openLanding);
     moveInd();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveInd);
-    aboutBtn.addEventListener('click', function (e) { e.stopPropagation(); openLanding(); });
 
     refreshPanel();
 });
