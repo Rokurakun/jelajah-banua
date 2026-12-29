@@ -18,6 +18,7 @@ window.addEventListener('load', function () {
             labelBg: 'rgba(255,255,255,0.96)', labelInk: '#0f172a',
             routeCasing: 'rgba(255,255,255,0.94)', routeDash: '#0e7490',
             veil: 'rgba(229,233,239,0.72)', wall: '#94a3b8', shadow: 'rgba(15,23,42,0.22)',
+            haloOuter: 'rgba(14,116,144,0.14)', haloInner: 'rgba(14,116,144,0.42)',
             borderStroke: 'rgba(15,23,42,0.45)', roadCasing: '#cbd5e1', roadCore: '#94a3b8'
         }
         : {
@@ -27,6 +28,7 @@ window.addEventListener('load', function () {
             labelBg: 'rgba(9,13,22,0.94)', labelInk: '#f8fafc',
             routeCasing: 'rgba(9,13,22,0.90)', routeDash: '#f5c542',
             veil: 'rgba(9,13,22,0.72)', wall: '#0f3a4a', shadow: 'rgba(0,229,255,0.16)',
+            haloOuter: 'rgba(0,229,255,0.16)', haloInner: 'rgba(0,229,255,0.48)',
             borderStroke: 'rgba(255,255,255,0.35)', roadCasing: '#060911', roadCore: '#26354d'
         };
 
@@ -82,16 +84,53 @@ window.addEventListener('load', function () {
         zIndex: 5,
         style: () => {
             const tiltBoost = 1 + (currentTiltDeg / 46) * 2.2;
-            return new ol.style.Style({
-                geometry: f => {
-                    const g = f.getGeometry().clone();
-                    const u = upDelta(-view.getResolution() * 8 * tiltBoost); g.translate(u[0], u[1]);
-                    return g;
-                },
-                fill: new ol.style.Fill({ color: th().shadow })
-            });
+            const T = th();
+            return [
+                // Wide coastal halo glow framing Kalimantan Selatan off the graticule sea
+                new ol.style.Style({
+                    stroke: new ol.style.Stroke({ color: T.haloOuter, width: 13, lineJoin: 'round', lineCap: 'round' })
+                }),
+                new ol.style.Style({
+                    stroke: new ol.style.Stroke({ color: T.haloInner, width: 3.2, lineJoin: 'round', lineCap: 'round' })
+                }),
+                // Original tilted landmass drop shadow
+                new ol.style.Style({
+                    geometry: f => {
+                        const g = f.getGeometry().clone();
+                        const u = upDelta(-view.getResolution() * 8 * tiltBoost); g.translate(u[0], u[1]);
+                        return g;
+                    },
+                    fill: new ol.style.Fill({ color: T.shadow })
+                })
+            ];
         }
     });
+
+    // Inject subtle cartographic sea backdrop (graticule grid, compass arcs, paper/ink grain) behind map layers
+    const mapTargetEl = map.getTargetElement();
+    if (mapTargetEl && !document.getElementById('banua-sea-backdrop')) {
+        const seaBg = document.createElement('div');
+        seaBg.id = 'banua-sea-backdrop';
+        seaBg.setAttribute('aria-hidden', 'true');
+        seaBg.innerHTML =
+            '<div class="bsb-grid"></div>' +
+            '<svg class="bsb-arc bsb-arc-tl" viewBox="0 0 240 240" fill="none" stroke="currentColor">' +
+                '<circle cx="0" cy="0" r="190" stroke-width="0.8" stroke-dasharray="5 7"/>' +
+                '<circle cx="0" cy="0" r="145" stroke-width="1"/>' +
+                '<circle cx="0" cy="0" r="95" stroke-width="0.6"/>' +
+                '<line x1="0" y1="0" x2="210" y2="85" stroke-width="0.6"/>' +
+                '<line x1="0" y1="0" x2="85" y2="210" stroke-width="0.6"/>' +
+            '</svg>' +
+            '<svg class="bsb-arc bsb-arc-br" viewBox="0 0 260 260" fill="none" stroke="currentColor">' +
+                '<circle cx="260" cy="260" r="215" stroke-width="0.9" stroke-dasharray="4 6"/>' +
+                '<circle cx="260" cy="260" r="165" stroke-width="1.1"/>' +
+                '<circle cx="260" cy="260" r="110" stroke-width="0.6"/>' +
+                '<line x1="260" y1="260" x2="55" y2="170" stroke-width="0.6"/>' +
+                '<line x1="260" y1="260" x2="170" y2="55" stroke-width="0.6"/>' +
+            '</svg>' +
+            '<div class="bsb-grain"></div>';
+        mapTargetEl.insertBefore(seaBg, mapTargetEl.firstChild);
+    }
 
     const origBoundaryStyle = boundaryLayer.getStyle();
     const fallbackPalette = [
@@ -1019,7 +1058,8 @@ window.addEventListener('load', function () {
         if (fit) {
             if (name === 'ALL') {
                 rotGoal = 0;
-                view.animate({ center: initialCenter, zoom: initialZoom, rotation: 0, duration: 650 });
+                view.animate({ rotation: 0, duration: 500 });
+                fitKalselHome(650);
             } else if (feats) {
                 const ext = ol.extent.createEmpty();
                 feats.forEach(f => ol.extent.extend(ext, f.getGeometry().getExtent()));
@@ -1281,10 +1321,22 @@ window.addEventListener('load', function () {
         return exts.map(e => 'images/' + encodeURIComponent(namaTempat) + '.' + e);
     }
 
+    function catSlugOf(cat, kind) {
+        if (kind === 'inap') return 'inap';
+        const s = String(cat || '').toLowerCase();
+        if (/alam/.test(s)) return 'alam';
+        if (/hiburan/.test(s)) return 'hiburan';
+        if (/sejarah|bersejarah|budaya/.test(s)) return 'bersejarah';
+        if (/edukasi/.test(s)) return 'edukasi';
+        if (/religi/.test(s)) return 'religi';
+        return 'alam';
+    }
+
     function renderDetail(f, kind, nearby, from) {
         const tagCat = catOf(f);
+        const catSlug = catSlugOf(tagCat, kind);
         const idxStr = fmtIndexBadge(f, kind);
-        let html = '<div class="banua-card banua-dossier" data-kind="' + kind + '">';
+        let html = '<div class="banua-card banua-dossier" data-kind="' + kind + '" data-cat-slug="' + catSlug + '">';
         html += '<div class="banua-card-astro" aria-hidden="true">' + ASTROLABE_SVG + '</div>';
         html += '<div class="banua-card-head">' +
             (idxStr ? '<span class="banua-card-idx" aria-hidden="true">' + esc(idxStr) + '</span>' : '') +
@@ -1328,6 +1380,9 @@ window.addEventListener('load', function () {
             }
 
             html += '<dl class="banua-meta">' + row('Alamat', esc(f.get('alamat'))) + '</dl>';
+
+            const cfg3d = v3dRegistry ? v3dRegistry.get3DConfig(f) : null;
+            html += '<div id="v3d-trigger-slot">' + renderV3dTriggerHtml(cfg3d) + '</div>';
 
             if (nearby.length) {
                 html += '<div class="banua-near-title"><span>Penginapan Terdekat</span>' +
@@ -1436,6 +1491,14 @@ window.addEventListener('load', function () {
     }
 
     detailEl.addEventListener('click', function (e) {
+        if (e.target.closest('#v3d-open-btn')) {
+            const btn = e.target.closest('#v3d-open-btn');
+            const cfg = (selected && selected.kind === 'wisata' && v3dRegistry)
+                ? v3dRegistry.get3DConfig(selected.f)
+                : null;
+            if (cfg) openV3dModal(btn, cfg);
+            return;
+        }
         if (e.target.closest('.banua-card-x')) { clearSelection(); return; }
         if (e.target.closest('.banua-back') && selected && selected.from) {
             selectFeature(selected.from.f, 'wisata', { zoom: true });
@@ -1491,9 +1554,11 @@ window.addEventListener('load', function () {
         const frag = document.createDocumentFragment();
         list.forEach(function (f, idx) {
             const no = 'NO.' + (idx + 1 < 10 ? '0' + (idx + 1) : (idx + 1));
+            const cat = catOf(f);
             const li = document.createElement('li');
+            li.dataset.catSlug = catSlugOf(cat, 'wisata');
             li.innerHTML = '<span class="li-no" aria-hidden="true">' + no + '</span>' +
-                '<div class="li-txt"><span class="n">' + esc(f.get('nama_tempat')) + '</span><span class="k">' + esc(catOf(f)) + '</span></div>';
+                '<div class="li-txt"><span class="n">' + esc(f.get('nama_tempat')) + '</span><span class="k">' + esc(cat) + '</span></div>';
             li._f = f;
             frag.appendChild(li);
         });
@@ -1893,5 +1958,282 @@ window.addEventListener('load', function () {
     moveInd();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveInd);
 
+    function kalselHomePad() {
+        if (isMobile()) return [88, 18, 128, 18];
+        const rightW = panel.classList.contains('collapsed')
+            ? (rail.offsetWidth || 65) + 32
+            : (rightCol.offsetWidth || 380) + 32;
+        return [54, rightW, 102, 86];
+    }
+
+    function kalselHomeExtent() {
+        // Compute tight extent of main Kalsel province (Tabalong -> Tanah Laut & Pulau Laut)
+        // ignoring tiny far-offshore islets at ~117.4E / -4.9S so mainland centers cleanly!
+        const ext = ol.extent.createEmpty();
+        const maxLon = 116.68, minLat = -4.22;
+        srcOf(boundaryLayer).getFeatures().forEach(f => {
+            const g = f.getGeometry();
+            const polys = g.getType() === 'MultiPolygon' ? g.getCoordinates() : [g.getCoordinates()];
+            polys.forEach(p => {
+                const pe = ol.extent.boundingExtent(p[0]);
+                const ll0 = ol.proj.toLonLat([pe[0], pe[1]]);
+                const ll1 = ol.proj.toLonLat([pe[2], pe[3]]);
+                if (ll0[0] <= maxLon && ll1[1] >= minLat) ol.extent.extend(ext, pe);
+            });
+        });
+        return ol.extent.isEmpty(ext) ? kalselExtent : ext;
+    }
+
+    function fitKalselHome(duration) {
+        const ext = kalselHomeExtent();
+        if (ol.extent.isEmpty(ext)) return;
+        const pad = kalselHomePad();
+        const size = map.getSize();
+        const aw = Math.max(60, size[0] - pad[1] - pad[3]);
+        const ah = Math.max(60, size[1] - pad[0] - pad[2]);
+        const res = Math.max((ext[2] - ext[0]) / aw, (ext[3] - ext[1]) / ah);
+        const targetZ = Math.max(view.getMinZoom() || 0, Math.min(11, view.getZoomForResolution(res)));
+        const finalRes = view.getResolutionForZoom(targetZ);
+        const ce = [(ext[0] + ext[2]) / 2, (ext[1] + ext[3]) / 2];
+        // Offset center so mainland sits dead-center inside the unobstructed viewport rectangle
+        const offX = (pad[1] - pad[3]) / 2 * finalRes;
+        const offY = (pad[0] - pad[2]) / 2 * finalRes;
+        view.animate({
+            center: [ce[0] + offX, ce[1] + offY],
+            zoom: targetZ,
+            rotation: 0,
+            duration: duration || 0
+        });
+    }
+
     refreshPanel();
+    requestAnimationFrame(() => fitKalselHome(0));
+
+    // ===== 15. MODAL 3D VIEWER (MODULAR SHARED STAGE + ZERO-THREE LAZY REGISTRY) =====
+    const v3dModal = document.getElementById('v3d-modal');
+    const v3dCanvasHost = document.getElementById('v3d-canvas-host');
+    const v3dTitleEl = document.getElementById('v3d-title');
+    const v3dSubtitleEl = document.getElementById('v3d-subtitle');
+    const v3dWatermarkEl = document.getElementById('v3d-watermark');
+    const v3dLoadingTextEl = document.getElementById('v3d-loading-text');
+    const v3dCloseBtn = document.getElementById('v3d-close-btn');
+    const v3dResetBtn = document.getElementById('v3d-reset-btn');
+    const v3dRetryBtn = document.getElementById('v3d-retry-btn');
+    const v3dReloadBtn = document.getElementById('v3d-reload-btn');
+    const v3dErrorTitle = document.getElementById('v3d-error-title');
+    const v3dErrorDesc = document.getElementById('v3d-error-desc');
+
+    const V3D_BG_SELECTORS = ['#map', '#banua-left-col', '#banua-right-col', '#banua-legend', '#banua-bottom-dock', '#banua-left-controls'];
+    let v3dOpen = false;
+    let v3dInstance = null;
+    let v3dModule = null;
+    let v3dRegistry = null;
+    let v3dActiveConfig = null;
+    let v3dLastTrigger = null;
+    let v3dOpenToken = 0;
+    let v3dIdleTimer = null;
+
+    function renderV3dTriggerHtml(cfg) {
+        if (!cfg) return '';
+        return '<button type="button" class="v3d-trigger-btn" id="v3d-open-btn" aria-haspopup="dialog" aria-controls="v3d-modal" data-v3d-id="' + esc(cfg.id) + '">' +
+            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">' +
+                '<polygon points="12 2.5 21 7.5 21 16.5 12 21.5 3 16.5 3 7.5"></polygon>' +
+                '<polyline points="3 7.5 12 12.5 21 7.5"></polyline>' +
+                '<line x1="12" y1="12.5" x2="12" y2="21.5"></line>' +
+            '</svg>' +
+            '<span>Lihat 3D</span>' +
+        '</button>';
+    }
+
+    function applyV3dChrome(cfg) {
+        if (!cfg) return;
+        if (v3dTitleEl) v3dTitleEl.textContent = cfg.title || 'Jelajah Banua 3D';
+        if (v3dSubtitleEl) v3dSubtitleEl.textContent = cfg.subtitle || 'Kalimantan Selatan';
+        if (v3dWatermarkEl) v3dWatermarkEl.textContent = cfg.watermark || 'BANUA';
+        if (v3dLoadingTextEl) v3dLoadingTextEl.textContent = 'Memuat model 3D ' + (cfg.title || '') + '...';
+    }
+
+    // Load lightweight zero-Three.js registry lazily so button gating never pulls Three.js upfront
+    import('./viewer3d/registry.js?v=1').then(mod => {
+        v3dRegistry = mod;
+        // Backfill button immediately if user already opened a destination card before import finished
+        if (selected && selected.kind === 'wisata') {
+            const slot = document.getElementById('v3d-trigger-slot');
+            if (slot) slot.innerHTML = renderV3dTriggerHtml(v3dRegistry.get3DConfig(selected.f));
+        }
+    }).catch(err => {
+        console.warn('3D Registry load error:', err);
+    });
+
+    function setV3dState(state, errMsg) {
+        if (!v3dModal) return;
+        v3dModal.dataset.state = state;
+        if (state === 'error' && errMsg) {
+            if (v3dErrorTitle) v3dErrorTitle.textContent = 'Gagal memuat pratinjau 3D';
+            if (v3dErrorDesc) v3dErrorDesc.textContent = errMsg;
+        }
+    }
+
+    function setBackgroundInert(inert) {
+        V3D_BG_SELECTORS.forEach(sel => {
+            const el = document.querySelector(sel);
+            if (!el) return;
+            if (inert) el.setAttribute('inert', '');
+            else el.removeAttribute('inert');
+        });
+    }
+
+    function destroyV3dInstance() {
+        if (v3dInstance) {
+            try { v3dInstance.dispose(); } catch (e) {}
+            v3dInstance = null;
+        }
+        if (v3dCanvasHost) v3dCanvasHost.innerHTML = '';
+    }
+
+    function focusCloseBtn() {
+        if (v3dOpen && v3dCloseBtn && document.body.contains(v3dCloseBtn)) {
+            v3dCloseBtn.focus({ preventScroll: true });
+        }
+    }
+
+    async function mountV3dScene(token, cfg) {
+        if (!v3dModal || !v3dCanvasHost || !cfg) return;
+        applyV3dChrome(cfg);
+        setV3dState('loading');
+        destroyV3dInstance();
+
+        try {
+            if (!v3dModule) {
+                v3dModule = await import('./viewer3d.js?v=4');
+            }
+            if (!v3dOpen || token !== v3dOpenToken) return;
+
+            const currentTheme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+            const instance = await v3dModule.createViewer3D({
+                hostEl: v3dCanvasHost,
+                config: cfg,
+                theme: currentTheme,
+                onStateChange: st => {
+                    if (!v3dOpen || token !== v3dOpenToken) return;
+                    if (st === 'context-restored') {
+                        mountV3dScene(++v3dOpenToken, v3dActiveConfig);
+                        return;
+                    }
+                    setV3dState(st);
+                    if (st === 'ready' && !v3dModal.contains(document.activeElement)) {
+                        requestAnimationFrame(focusCloseBtn);
+                    }
+                }
+            });
+            if (!v3dOpen || token !== v3dOpenToken) {
+                try { instance.dispose(); } catch (e) {}
+                return;
+            }
+            v3dInstance = instance;
+            window.__banuaV3dDebug = () => (v3dInstance ? v3dInstance.getDebugInfo() : null);
+        } catch (err) {
+            if (!v3dOpen || token !== v3dOpenToken) return;
+            const msg = err && /webgl/i.test(String(err.message))
+                ? 'Browser atau kartu grafis tidak mendukung WebGL. Aktifkan akselerasi perangkat keras lalu coba lagi.'
+                : 'Gagal memuat modul 3D dari jaringan. Periksa koneksi internet Anda, lalu tekan Coba lagi.';
+            setV3dState('error', msg);
+            console.warn('3D Viewer load error:', err);
+        }
+    }
+
+    function openV3dModal(triggerEl, cfg) {
+        if (!v3dModal) return;
+        const resolved = cfg || (v3dRegistry ? v3dRegistry.get3DConfig('Patung Bekantan Siring') : null);
+        if (!resolved) return;
+
+        if (v3dIdleTimer) {
+            clearTimeout(v3dIdleTimer);
+            v3dIdleTimer = null;
+        }
+        v3dLastTrigger = triggerEl || document.activeElement;
+        v3dActiveConfig = resolved;
+        v3dOpen = true;
+        const token = ++v3dOpenToken;
+
+        applyV3dChrome(resolved);
+        document.body.classList.add('v3d-scroll-lock');
+        setBackgroundInert(true);
+        v3dModal.setAttribute('aria-hidden', 'false');
+        v3dModal.classList.add('is-open');
+
+        // Flush style commit so visibility:visible is live before focusing Close
+        void v3dModal.offsetWidth;
+        focusCloseBtn();
+        requestAnimationFrame(focusCloseBtn);
+        mountV3dScene(token, resolved);
+    }
+
+    // Expose controlled dev/QA hook to open any registered destination (e.g. Sabilal Muhtadin)
+    window.__banuaOpen3D = featureOrName => {
+        if (!v3dRegistry) return false;
+        const cfg = typeof featureOrName === 'object' && featureOrName && featureOrName.builderKey
+            ? featureOrName
+            : v3dRegistry.get3DConfig(featureOrName);
+        if (!cfg) return false;
+        openV3dModal(null, cfg);
+        return true;
+    };
+
+    function closeV3dModal() {
+        if (!v3dModal || !v3dOpen) return;
+        v3dOpen = false;
+        ++v3dOpenToken;
+
+        destroyV3dInstance();
+        window.__banuaV3dDebug = null;
+
+        v3dModal.classList.remove('is-open');
+        v3dModal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('v3d-scroll-lock');
+        setBackgroundInert(false);
+
+        if (v3dIdleTimer) clearTimeout(v3dIdleTimer);
+        v3dIdleTimer = setTimeout(() => {
+            if (!v3dOpen) setV3dState('idle');
+            v3dIdleTimer = null;
+        }, 220);
+
+        if (v3dLastTrigger && typeof v3dLastTrigger.focus === 'function' && document.body.contains(v3dLastTrigger)) {
+            v3dLastTrigger.focus({ preventScroll: true });
+        }
+        v3dLastTrigger = null;
+    }
+
+    if (v3dModal) {
+        v3dModal.addEventListener('click', e => {
+            if (e.target.closest('[data-v3d-close]') || e.target.closest('#v3d-close-btn')) {
+                closeV3dModal();
+            }
+        });
+        if (v3dResetBtn) {
+            v3dResetBtn.addEventListener('click', () => {
+                if (v3dInstance) v3dInstance.resetView();
+            });
+        }
+        if (v3dRetryBtn) {
+            v3dRetryBtn.addEventListener('click', () => {
+                if (v3dOpen && v3dActiveConfig) {
+                    v3dModule = null;
+                    mountV3dScene(++v3dOpenToken, v3dActiveConfig);
+                }
+            });
+        }
+        if (v3dReloadBtn) {
+            v3dReloadBtn.addEventListener('click', () => {
+                if (v3dOpen && v3dActiveConfig) mountV3dScene(++v3dOpenToken, v3dActiveConfig);
+            });
+        }
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && v3dOpen) {
+                e.stopPropagation();
+                closeV3dModal();
+            }
+        }, true);
+    }
 });
